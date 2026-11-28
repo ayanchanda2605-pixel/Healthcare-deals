@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #070f1f;
+  --color-navy-900: #0b1b33;
+  --color-navy-800: #12294a;
+  --color-navy-700: #1c3a63;
+  --color-accent: #2dd4bf;
+  --color-accent-dark: #0f766e;
+  --color-paper: #f4f6f9;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body { @apply bg-paper text-slate-800 antialiased; font-family: var(--font-sans); }
+.num { font-variant-numeric: tabular-nums; }
