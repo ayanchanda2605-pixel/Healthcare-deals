@@ -6,8 +6,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   try {
     const [totals, monthly, quarterly, sectors, types, pevc, largest, sums] = await Promise.all([
       env.DB.prepare(`SELECT COUNT(*) AS total,
-          SUM(CASE WHEN transaction_value IS NOT NULL THEN 1 ELSE 0 END) AS with_value,
-          SUM(CASE WHEN transaction_type IN ('pe_investment','vc_funding') THEN 1 ELSE 0 END) AS pe_vc,
+          COALESCE(SUM(CASE WHEN transaction_value IS NOT NULL THEN 1 ELSE 0 END),0) AS with_value,
+          COALESCE(SUM(CASE WHEN transaction_type IN ('pe_investment','vc_funding') THEN 1 ELSE 0 END),0) AS pe_vc,
           MAX(updated_at) AS last_update FROM transactions WHERE ${pub}`).first(),
       env.DB.prepare(`SELECT substr(announcement_date,1,7) AS month, COUNT(*) AS deals FROM transactions
           WHERE ${pub} AND announcement_date IS NOT NULL GROUP BY month ORDER BY month`).all(),
@@ -34,3 +34,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
     })
   } catch { return fail('Database error', 500) }
 }
+
+
