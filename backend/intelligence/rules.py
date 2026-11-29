@@ -2,7 +2,7 @@
 import re
 
 HEALTH = re.compile(
-    r"\b(pharma\w*|hospital\w*|health\s?care|healthcare|healthtech|health[- ]tech|diagnostic\w*|pathology|"
+    r"\b(pharma\w*|hospitals?|health\s?care|healthcare|healthtech|health[- ]tech|diagnostic\w*|pathology|"
     r"medical|medtech|biotech\w*|biosimilar\w*|biologic\w*|api maker|cdmo|cro|clinic\w*|drug\w*|"
     r"life sciences|telemedicine|e-pharmacy|medicine\w*|therapeutic\w*|generic\w*|formulation\w*|"
     r"fertility|oncology|dialysis|surgical|implant\w*)\b", re.I)
