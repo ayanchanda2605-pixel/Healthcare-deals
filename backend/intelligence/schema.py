@@ -40,6 +40,28 @@ class Extraction(BaseModel):
     undisclosed_fields: list[str] = Field(default_factory=list)
     confidence_score: float = Field(ge=0, le=1)
 
+    # Labels the model gets slightly wrong fall back to the safe default. Facts are never filled in.
+    @field_validator("value_basis", mode="before")
+    @classmethod
+    def _basis(cls, v):
+        ok = ("enterprise_value", "equity_value", "investment_amount", "consideration", "undetermined")
+        return v if v in ok else "undetermined"
+
+    @field_validator("transaction_status", mode="before")
+    @classmethod
+    def _status(cls, v):
+        ok = ("announced", "pending", "completed", "terminated", "unknown")
+        return v if v in ok else "unknown"
+
+    @field_validator("acquirers", "targets", "sellers", "evidence", "undisclosed_fields", mode="before")
+    @classmethod
+    def _lists(cls, v):
+        if v is None:
+            return []
+        if isinstance(v, str):
+            return [v] if v.strip() else []
+        return [str(x) for x in v if x]
+
     @field_validator("announcement_date", "agreement_date", "completion_date")
     @classmethod
     def _dates(cls, v):

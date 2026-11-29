@@ -60,7 +60,10 @@ def _gemini(prompt: str) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
-    r = requests.post(url, json=body, headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=60)
+    try:
+        r = requests.post(url, json=body, headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=45)
+    except requests.RequestException as e:  # timeout, DNS, blocked network: never crash the run
+        raise ExtractionFailed(f"Gemini network error: {type(e).__name__}")
     if r.status_code == 429:
         raise QuotaExhausted("Gemini rate or daily limit reached")
     if r.status_code >= 400:
@@ -76,10 +79,13 @@ def _openrouter(prompt: str) -> str:
         raise QuotaExhausted("no fallback configured")
     if not config.OPENROUTER_MODEL.endswith(":free"):
         raise ExtractionFailed("OPENROUTER_MODEL must end with ':free'. Refusing to use a possibly paid model.")
-    r = requests.post("https://openrouter.ai/api/v1/chat/completions",
-                      headers={"Authorization": f"Bearer {config.OPENROUTER_API_KEY}"},
-                      json={"model": config.OPENROUTER_MODEL, "temperature": 0,
-                            "messages": [{"role": "user", "content": prompt}]}, timeout=90)
+    try:
+        r = requests.post("https://openrouter.ai/api/v1/chat/completions",
+                          headers={"Authorization": f"Bearer {config.OPENROUTER_API_KEY}"},
+                          json={"model": config.OPENROUTER_MODEL, "temperature": 0,
+                                "messages": [{"role": "user", "content": prompt}]}, timeout=60)
+    except requests.RequestException as e:
+        raise ExtractionFailed(f"OpenRouter network error: {type(e).__name__}")
     if r.status_code == 429:
         raise QuotaExhausted("OpenRouter free limit reached")
     if r.status_code >= 400:
@@ -109,7 +115,7 @@ class Extractor:
     def extract(self, article: dict) -> tuple[Extraction, str]:
         prompt = build_prompt(article)
         delay = 5
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 return parse_model_output(self.call_fn(prompt)), self.model_used
             except QuotaExhausted:
@@ -120,7 +126,7 @@ class Extractor:
                         pass
                 raise
             except ExtractionFailed as e:
-                if attempt == 2:
+                if attempt == 1:
                     raise
                 log.warning("extraction attempt %s failed: %s", attempt + 1, e)
                 time.sleep(delay if self.call_fn is _gemini else 0)

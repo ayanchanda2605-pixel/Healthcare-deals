@@ -34,6 +34,9 @@ def build_transaction(ex, article: dict, warnings: list[str]) -> dict:
     parties = ([{"name": n, "role": acq_role, "entity_type": acq_type} for n in ex.acquirers]
                + [{"name": n, "role": tgt_role, "entity_type": "company"} for n in ex.targets]
                + [{"name": n, "role": "seller", "entity_type": "company"} for n in ex.sellers])
+    announced = ex.announcement_date
+    if not announced and article.get("publication_date"):
+        warnings = warnings + ["announcement date not stated: article publication date used instead, please verify"]
     title = f"{' & '.join(ex.acquirers) or 'Undisclosed party'} / {' & '.join(ex.targets) or 'Undisclosed target'}: {LABELS.get(t, 'transaction')}"
     return {
         "transaction_title": title[:300], "transaction_type": t, "announcement_date": ex.announcement_date or article.get("publication_date"),
@@ -87,8 +90,10 @@ def run(dry_run: bool = False, extractor: Extractor | None = None, client: Inges
     extractor = extractor or Extractor()
     tx_records: list[dict] = []
     quota_hit = False
+    consecutive_failures = 0
     for a in candidates:
-        if quota_hit or stats["ai_calls"] >= budget:
+        # after 3 failures in a row the AI service is probably unreachable: stop and queue the rest
+        if quota_hit or consecutive_failures >= 3 or stats["ai_calls"] >= budget:
             stats["queued_for_quota"] += 1
             to_send_articles.append({**a, "processing_status": "quota_wait"})
             continue
@@ -102,9 +107,12 @@ def run(dry_run: bool = False, extractor: Extractor | None = None, client: Inges
             to_send_articles.append({**a, "processing_status": "quota_wait"})
             continue
         except ExtractionFailed as e:
+            consecutive_failures += 1
+            log.warning("extraction failed: %s", e)
             stats["failed"] += 1
             to_send_articles.append({**a, "processing_status": "failed", "processing_error": str(e)[:300]})
             continue
+        consecutive_failures = 0
         ex, warnings = validate(ex, a)
         base = {**a, "model_used": model, "extraction_confidence": ex.confidence_score,
                 "healthcare_relevance": 1.0 if ex.is_healthcare_related else 0.0,
