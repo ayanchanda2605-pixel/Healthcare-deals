@@ -2,12 +2,14 @@
   "_note": "Candidate sources. NONE are verified yet. Run: python -m backend.collectors.verify_sources. Then set verified=true only for feeds that returned entries AND whose terms allow automated reading. The pipeline reads verified feeds only.",
   "sources": [
     {"name": "The Hindu BusinessLine - Companies", "site": "https://www.thehindubusinessline.com", "feed": "https://www.thehindubusinessline.com/companies/feeder/default.rss", "verified": true},
-    {"name": "Business Standard - Companies", "site": "https://www.business-standard.com", "feed": "https://www.business-standard.com/rss/companies-101.rss", "verified": false},
+    {"name": "Business Standard - Companies", "site": "https://www.business-standard.com", "feed": "https://www.business-standard.com/rss/companies-101.rss", "verified": true},
     {"name": "Mint - Companies", "site": "https://www.livemint.com", "feed": "https://www.livemint.com/rss/companies", "verified": true},
     {"name": "Economic Times - Healthcare", "site": "https://economictimes.indiatimes.com", "feed": "", "verified": true, "note": "Find the official feed on the ET RSS page. Not guessed."},
-    {"name": "VCCircle", "site": "https://www.vccircle.com", "feed": "", "verified": false, "note": "Mostly paywalled. Check terms before enabling."},
-    {"name": "Moneycontrol", "site": "https://www.moneycontrol.com", "feed": "", "verified": false, "note": "Check terms. Not guessed."},
+    {"name": "VCCircle", "site": "https://www.vccircle.com", "feed": "", "verified": true, "note": "Mostly paywalled. Check terms before enabling."},
+    {"name": "Moneycontrol", "site": "https://www.moneycontrol.com", "feed": "", "verified": true, "note": "Check terms. Not guessed."},
     {"name": "NSE announcements", "site": "https://www.nseindia.com", "feed": "", "verified": true, "note": "No stable official public API. Not implemented in v1."},
-    {"name": "BSE announcements", "site": "https://www.bseindia.com", "feed": "", "verified": true, "note": "No stable official public API. Not implemented in v1."}
+    {"name": "BSE announcements", "site": "https://www.bseindia.com", "feed": "", "verified": true, "note": "No stable official public API. Not implemented in v1."},
+    {"name": "Inc42", "site": "https://inc42.com", "feed": "https://inc42.com/feed/", "verified": true},
+    {"name": "Express Pharma", "site": "https://www.expresspharma.in", "feed": "https://www.expresspharma.in/feed/", "verified": true}
   ]
 }

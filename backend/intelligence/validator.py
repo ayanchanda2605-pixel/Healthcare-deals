@@ -52,6 +52,17 @@ def validate(ex: Extraction, article: dict) -> tuple[Extraction, list[str]]:
     return ex, warnings
 
 
+# Types where there must be a named buyer/investor AND a named target. Equity offerings only need the issuer.
+NEEDS_BOTH_SIDES = {"acquisition", "minority_stake", "merger", "pe_investment", "vc_funding", "joint_venture",
+                    "licensing", "strategic_partnership", "divestment"}
+
+
 def should_queue(ex: Extraction) -> bool:
-    return (ex.is_healthcare_related and ex.is_india_related and ex.is_transaction
-            and ex.transaction_type is not None and ex.confidence_score >= config.MIN_CONFIDENCE_TO_QUEUE)
+    if not (ex.is_healthcare_related and ex.is_india_related and ex.is_transaction
+            and ex.transaction_type is not None and ex.confidence_score >= config.MIN_CONFIDENCE_TO_QUEUE):
+        return False
+    if not ex.targets:  # a deal with no named target (or issuer) cannot be checked or linked
+        return False
+    if ex.transaction_type in NEEDS_BOTH_SIDES and not ex.acquirers:
+        return False
+    return True

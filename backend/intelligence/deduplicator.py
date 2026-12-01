@@ -12,9 +12,13 @@ TYPE_GROUP = {
 }
 
 
+TRAILING = re.compile(r"\s(sa|ag|gmbh|bv|nv|spa|srl|sarl|pte)$")  # foreign legal forms, only at the end
+
+
 def norm(name: str) -> str:
     n = re.sub(r"[^a-z0-9\s]", " ", name.lower().replace("&", " and "))
-    return re.sub(r"\s+", " ", SUFFIX.sub(" ", n)).strip()
+    n = re.sub(r"\s+", " ", SUFFIX.sub(" ", n)).strip()
+    return TRAILING.sub("", n).strip()
 
 
 def _sim(a: str, b: str) -> float:
@@ -41,6 +45,18 @@ def _days_apart(a: str | None, b: str | None) -> int | None:
         return None
 
 
+def _acquirer_match(aa: list[str], ab: list[str]) -> bool:
+    """Close spelling, or one name's words are all inside the other ('zydus' vs 'zydus lifesciences')."""
+    for x in aa:
+        for y in ab:
+            if _sim(x, y) >= 0.9:
+                return True
+            tx, ty = set(x.split()), set(y.split())
+            if tx and ty and (tx <= ty or ty <= tx):
+                return True
+    return False
+
+
 def same_deal(a: dict, b: dict) -> str:
     """Returns 'same', 'maybe' or 'different'."""
     if TYPE_GROUP.get(a["transaction_type"]) != TYPE_GROUP.get(b["transaction_type"]):
@@ -50,10 +66,10 @@ def same_deal(a: dict, b: dict) -> str:
     if not ta or not tb:
         return "different"
     t_sim = max(_sim(x, y) for x in ta for y in tb)
-    a_sim = max((_sim(x, y) for x in aa for y in ab), default=0.0)
+    a_ok = _acquirer_match(aa, ab)
     gap = _days_apart(a.get("announcement_date"), b.get("announcement_date"))
     near = gap is None or gap <= 45
-    if t_sim >= 0.9 and (a_sim >= 0.9 or not aa or not ab) and near:
+    if t_sim >= 0.9 and (a_ok or not aa or not ab) and near:
         return "same"
     if t_sim >= 0.75 and near:
         return "maybe"
@@ -88,9 +104,25 @@ def merge_records(records: list[dict]) -> list[dict]:
 
 
 def _record_conflicts(base: dict, other: dict) -> None:
-    """Different reported values are recorded, never silently reconciled."""
-    for field in ("transaction_value", "stake_percentage"):
-        a, b = base.get(field), other.get(field)
-        if a is not None and b is not None and a != b:
-            base.setdefault("conflicting_values", []).append({field: [a, b], "sources": other["source_urls"]})
-            base.setdefault("warnings", []).append(f"sources disagree on {field}: {a} vs {b}")
+    """Different reported figures are recorded, never silently reconciled.
+    Values in different currencies or units are NOT called a disagreement: they may be one price
+    quoted in several currencies. No conversion is applied."""
+    a, b = base.get("transaction_value"), other.get("transaction_value")
+    if a is not None and b is not None:
+        ua = (base.get("original_currency"), base.get("value_unit"))
+        ub = (other.get("original_currency"), other.get("value_unit"))
+        if ua != ub or a != b:
+            base.setdefault("conflicting_values", []).append({
+                "transaction_value": [{"value": a, "currency": ua[0], "unit": ua[1]},
+                                      {"value": b, "currency": ub[0], "unit": ub[1]}],
+                "sources": other["source_urls"]})
+            if ua == ub:
+                base.setdefault("warnings", []).append(f"sources disagree on transaction_value: {a} vs {b}")
+            else:
+                base.setdefault("warnings", []).append(
+                    f"sources give the value in different currencies/units, no conversion applied: "
+                    f"{a} {ua[0]} {ua[1]} vs {b} {ub[0]} {ub[1]}")
+    c, d = base.get("stake_percentage"), other.get("stake_percentage")
+    if c is not None and d is not None and c != d:
+        base.setdefault("conflicting_values", []).append({"stake_percentage": [c, d], "sources": other["source_urls"]})
+        base.setdefault("warnings", []).append(f"sources disagree on stake_percentage: {c} vs {d}")

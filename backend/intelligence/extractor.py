@@ -33,6 +33,8 @@ Rules you must follow:
 - transaction_value is the number as reported (for example 250 for "Rs 250 crore"). Set currency (INR, USD...) and value_unit (crore, lakh, million, billion) as reported.
 - value_basis: enterprise_value, equity_value, investment_amount, consideration, or undetermined.
 - is_transaction is true only for a real deal: acquisition, stake sale, merger, divestment, PE/VC investment, funding round, IPO or other equity offering, joint venture, or licensing deal with a stated commercial deal. Product launches, hospital expansions, earnings and plans are NOT transactions.
+- A company announcing its OWN spending, capex, plant, capacity expansion, new facility or hiring plan is NOT a transaction, even if an amount is stated. A deal needs a counterparty that is named in the text.
+- A venture or private equity FUND raising money from its own investors (a fund close or first close) is NOT a transaction, unless the text names a healthcare business that received an investment or was acquired.
 - If only a headline or very short excerpt is given, set a lower confidence_score.
 - sector must be one of: {sectors}, or null.
 - transaction_type must be one of: acquisition, minority_stake, divestment, merger, pe_investment, vc_funding, ipo, follow_on_offer, preferential_allotment, qip, joint_venture, licensing, strategic_partnership, other.

@@ -12,7 +12,7 @@ Cost target: Rs 0. Stack: React + Vite + TypeScript + Tailwind, Cloudflare Pages
 
 - Works: full website, API, D1 schema, review queue, Python pipeline, CSV import, tests (28 Python tests pass, build passes, API tested locally against a local D1 copy).
 - Not verified live: the RSS feed URLs in `data/sources.json`, the Gemini call, the Cloudflare deployment. All need your accounts.
-- Not built in v1: NSE/BSE collectors (no stable official public API), automated 2024 backfill (RSS feeds only hold recent items), admin web dashboard (use the review endpoint instead).
+- Not built in v1: NSE/BSE collectors (neither has a documented public API. NSE offers official RSS feeds, a candidate for v2, once you have read the exchange terms), automated 2024 backfill (RSS feeds only hold recent items), admin web dashboard (use the review endpoint instead).
 - 2024 history comes from your own verified CSV (see "Historical data").
 
 ## 1. Install tools (PowerShell)
@@ -91,6 +91,8 @@ Repo, Settings, Secrets and variables, Actions.
 - Variables: `GEMINI_MODEL`, `INGEST_URL` = `https://YOUR-SITE.pages.dev/api/internal/import`. Optional: `OPENROUTER_MODEL` (must end in `:free`).
 
 ## 7. Verify news sources before enabling them
+
+See `SOURCES.md` for extra candidate feeds and where to find deals by hand.
 
 ```powershell
 python -m backend.collectors.verify_sources

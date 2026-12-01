@@ -62,6 +62,29 @@ class Extraction(BaseModel):
             return [v] if v.strip() else []
         return [str(x) for x in v if x]
 
+    # Same unit or currency written differently becomes one spelling. Numbers are never converted.
+    @field_validator("value_unit", mode="before")
+    @classmethod
+    def _unit(cls, v):
+        if not isinstance(v, str) or not v.strip():
+            return None
+        u = v.strip().lower().rstrip(".")
+        table = {"cr": "crore", "crs": "crore", "crore": "crore", "crores": "crore",
+                 "lakh": "lakh", "lakhs": "lakh", "lac": "lakh", "lacs": "lakh",
+                 "m": "million", "mn": "million", "mln": "million", "million": "million", "millions": "million",
+                 "b": "billion", "bn": "billion", "billion": "billion", "billions": "billion"}
+        return table.get(u, u)
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def _currency(cls, v):
+        if not isinstance(v, str) or not v.strip():
+            return None
+        c = v.strip().upper().replace(".", "")
+        table = {"RS": "INR", "₹": "INR", "INR": "INR", "RUPEES": "INR", "$": "USD", "US$": "USD", "USD": "USD",
+                 "€": "EUR", "EUR": "EUR", "£": "GBP", "GBP": "GBP"}
+        return table.get(c, c)
+
     @field_validator("announcement_date", "agreement_date", "completion_date")
     @classmethod
     def _dates(cls, v):
