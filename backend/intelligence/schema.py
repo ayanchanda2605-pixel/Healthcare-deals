@@ -90,6 +90,20 @@ class Extraction(BaseModel):
     def _dates(cls, v):
         return v if v is None or _DATE.match(v) else None  # bad date becomes unknown, not a guess
 
+    @field_validator("transaction_value", "investment_amount", "stake_percentage", mode="before")
+    @classmethod
+    def _plain_number(cls, v):
+        """Models sometimes answer "undisclosed" or "1,200" instead of a number. A plain number is read.
+        Anything else (words, ranges, "1.2 billion") becomes None, meaning undisclosed. Never guessed."""
+        if v is None or isinstance(v, bool):
+            return None
+        if isinstance(v, (int, float)):
+            return v
+        if isinstance(v, str):
+            t = re.sub(r"[,\s]|^(?:rs\.?|inr|usd|us\$|\$|₹)", "", v.strip().lower()).rstrip("%")
+            return float(t) if re.fullmatch(r"\d+(?:\.\d+)?", t) else None
+        return None
+
     @field_validator("transaction_value", "investment_amount")
     @classmethod
     def _amounts(cls, v):

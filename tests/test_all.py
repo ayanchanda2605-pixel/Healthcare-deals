@@ -418,3 +418,14 @@ def test_stated_date_replaces_inferred_date():
     b = _tx("b", "http://x/2", date="2026-11-10"); b["date_inferred"] = False
     m = merge_records([a, b])[0]
     assert m["announcement_date"] == "2026-11-10" and m["date_inferred"] is False
+
+
+def test_schema_tolerates_text_numbers():
+    from backend.intelligence.schema import Extraction
+    base = dict(is_healthcare_related=True, is_india_related=True, is_transaction=True, transaction_type="acquisition", confidence_score=0.9)
+    for raw, want in [("undisclosed", None), ("1,200", 1200.0), ("Rs. 85", 85.0), ("1.2 billion", None), ("not disclosed", None), (250, 250.0)]:
+        try:
+            ex = Extraction(**base, transaction_value=raw)
+        except Exception as e:
+            raise AssertionError(f"{raw!r} rejected: {e}")
+        assert ex.transaction_value == want, (raw, ex.transaction_value)
