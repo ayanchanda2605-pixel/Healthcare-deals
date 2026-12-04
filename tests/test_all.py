@@ -262,3 +262,159 @@ def test_schema_rules():
     with pytest.raises(sqlite3.IntegrityError):
         db.execute(ins, ("k1", "t", "acquisition", 10))  # duplicate dedup_key
     assert db.execute("SELECT COUNT(*) FROM sectors").fetchone()[0] == 6
+
+
+def test_network_timeout_does_not_crash_run(monkeypatch):
+    import requests
+    from backend.intelligence import extractor
+
+    def timeout(*a, **k):
+        raise requests.exceptions.ReadTimeout("slow")
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "k")
+    monkeypatch.setattr(config, "GEMINI_MODEL", "m")
+    monkeypatch.setattr(extractor.requests, "post", timeout)
+    monkeypatch.setattr(extractor.time, "sleep", lambda s: None)
+    client = FakeClient()
+    arts = [art(f"Kestrel Capital acquires Company{i} Pharma", LONG) for i in range(6)]
+    ext = Extractor(call_fn=extractor._gemini)
+    stats = pipeline.run(extractor=ext, client=client, articles_in=arts)
+    assert stats["failed"] == 3 and stats["queued_for_quota"] == 3  # stops after 3 in a row
+    assert len(client.articles) == 6 and client.st["last_successful_run"]
+
+
+def test_model_label_slips_do_not_fail_extraction():
+    import json
+    raw = json.loads(model(acquirers=["A"], targets=["B"]))
+    raw.update(value_basis=None, transaction_status="in progress", evidence=None, sellers="Seller Ltd")
+    ex = parse_model_output(json.dumps(raw))
+    assert ex.value_basis == "undetermined" and ex.transaction_status == "unknown"
+    assert ex.evidence == [] and ex.sellers == ["Seller Ltd"]
+    raw["transaction_type"] = "made_up_type"
+    with pytest.raises(ExtractionFailed):  # a wrong deal type is still rejected, not guessed
+        parse_model_output(json.dumps(raw))
+
+
+def test_publication_date_fallback_is_flagged():
+    a = art("Kestrel Capital acquires Zenvia Diagnostics", LONG, pub="2026-11-10")
+    ex, w = run_one(a, model(acquirers=["Kestrel Capital"], targets=["Zenvia Diagnostics"], announcement_date=None))
+    t = pipeline.build_transaction(ex, a, w)
+    assert t["announcement_date"] == "2026-11-10" and any("publication date used" in x for x in t["warnings"])
+
+
+def test_hospitality_is_not_healthcare():
+    assert passes_prefilter("Archer Hospitality plans Rs 200 cr investment in new hotels")[0] is False
+    assert passes_prefilter("Kestrel Capital acquires stake in Zenvia Hospitals")[0] is True
+
+
+def test_name_variants_and_currencies_merge_without_false_conflict():
+    def rec(acq, tgt, value, cur, unit, url):
+        a = art(f"Deal worth {value} {cur} {unit}", LONG, url=url)
+        ex, w = run_one(a, model(acquirers=acq, targets=tgt, transaction_value=value, currency=cur, value_unit=unit))
+        return pipeline.build_transaction(ex, a, w)
+    # fictional: one deal, buyer named four ways, price quoted in two currencies
+    recs = [rec(["Kestrel"], ["Zenvia"], 2090, "INR", "crore", "https://a.test/1"),
+            rec(["Kestrel Lifesciences"], ["Zenvia SA"], 2100, "INR", "crore", "https://a.test/2"),
+            rec(["Kestrel Life"], ["Zenvia"], 227, "USD", "million", "https://a.test/3"),
+            rec(["Kestrel Pharma UK Limited", "Kestrel Lifesciences"], ["Zenvia SA"], 190, "CHF", "million", "https://a.test/4")]
+    merged = merge_records(recs)
+    assert len(merged) == 1 and len(merged[0]["source_urls"]) == 4
+    assert merged[0]["transaction_value"] == 2090
+    assert any("different currencies" in w for w in merged[0]["warnings"])
+    assert any("disagree on transaction_value: 2090" in w for w in merged[0]["warnings"])
+
+
+def test_apollo_style_different_target_not_merged():
+    a = _tx("a", "https://a.test/f", acquirers=("Kestrel",), targets=("Zenvia Diagnostics",))
+    b = _tx("b", "https://b.test/f", acquirers=("Kestrel Lifesciences",), targets=("Orchid Labs",))
+    assert len(merge_records([a, b])) == 2
+
+
+def test_unit_and_currency_spellings_are_normalised():
+    ex = parse_model_output(model(acquirers=["A"], targets=["B"], transaction_value=5, currency="Rs", value_unit="Cr"))
+    assert (ex.currency, ex.value_unit) == ("INR", "crore")
+    ex = parse_model_output(model(acquirers=["A"], targets=["B"], transaction_value=5, currency="$", value_unit="mn"))
+    assert (ex.currency, ex.value_unit) == ("USD", "million")
+    ex = parse_model_output(model(acquirers=["A"], targets=["B"], transaction_value=5, currency="CHF", value_unit="Million"))
+    assert (ex.currency, ex.value_unit) == ("CHF", "million")
+
+
+def test_deal_must_name_both_sides():
+    a = art("Intuitive Surgical to invest Rs 820 crore in India plant", LONG)
+    ex, _ = run_one(a, model(transaction_type="pe_investment", acquirers=["Intuitive Surgical"], targets=[], transaction_value=820,
+                             currency="INR", value_unit="crore"))
+    assert not should_queue(ex)
+    ex, _ = run_one(a, model(transaction_type="acquisition", acquirers=[], targets=["Zenvia Diagnostics"]))
+    assert not should_queue(ex)
+    ipo, _ = run_one(art("Marlow Pharma files for IPO", LONG), model(transaction_type="ipo", targets=["Marlow Pharma"]))
+    assert should_queue(ipo)  # equity offerings only need the issuer
+
+
+# ---------------- v2: source kinds, triage, flags, known-deal matching ----------------
+import json as _json
+
+from backend.collectors import source_registry
+from backend.intelligence.deduplicator import match_known
+from backend.intelligence.triage import parse_keep, triage as run_triage
+
+
+def test_filing_prefilter_skips_health_gate_but_needs_deal_words():
+    assert passes_prefilter("Acquisition of 51% stake in Zenvia Ltd", "", "filing")[0]
+    assert not passes_prefilter("Newspaper publication of notice", "", "filing")[0]
+    assert not passes_prefilter("Acquisition of 51% stake in Zenvia Ltd", "", "news")[0]  # news still needs health words
+
+
+def test_sources_merge_keeps_user_choice(tmp_path, monkeypatch):
+    mine, extra = tmp_path / "s.json", tmp_path / "e.json"
+    mine.write_text(_json.dumps({"sources": [{"name": "A", "feed": "http://a/rss", "verified": True}]}))
+    extra.write_text(_json.dumps({"sources": [{"name": "A2", "feed": "http://a/rss", "verified": False},
+                                              {"name": "F", "feed": "http://f/rss", "kind": "filing", "verified": False}]}))
+    monkeypatch.setattr(source_registry, "SOURCES_FILE", mine)
+    monkeypatch.setattr(source_registry, "SOURCES_EXTRA_FILE", extra)
+    assert [s.name for s in source_registry.load_sources(True)] == ["A"]        # extras never switch on by themselves
+    allsrc = source_registry.load_sources(False)
+    assert [s.name for s in allsrc] == ["A", "F"]                               # duplicate feed ignored
+    assert allsrc[1].kind == "filing" and allsrc[1].triage is False
+
+
+def test_parse_keep_ignores_bad_ids():
+    assert parse_keep('{"keep": [0, 2, 99, "x", -1]}', 3) == {0, 2}
+
+
+def test_triage_splits_and_survives_garbage():
+    arts = [{"headline": f"h{i}"} for i in range(5)]
+    kept, dropped, calls = run_triage(arts, lambda p: '{"keep": [1, 3]}')
+    assert [a["headline"] for a in kept] == ["h1", "h3"] and len(dropped) == 3 and calls == 1
+    kept, dropped, _ = run_triage(arts, lambda p: "not json")
+    assert len(kept) == 5 and not dropped                                         # unreadable answer keeps everything
+
+
+def test_match_known_reuses_key_and_drops_deleted():
+    rec = _tx("a", "http://x/1")
+    rec["dedup_key"] = "new-key"
+    rows = [{"dedup_key": "old-key", "transaction_type": "acquisition", "announcement_date": "2026-11-12",
+             "acquirers": "Kestrel Capital", "targets": "Zenvia Diagnostics", "deleted": 0}]
+    out, dropped = match_known([dict(rec)], rows)
+    assert out[0]["dedup_key"] == "old-key" and dropped == 0
+    rows[0]["deleted"] = 1
+    out, dropped = match_known([dict(rec)], rows)
+    assert out == [] and dropped == 1
+
+
+def _val(tag, v, cur, unit):
+    r = _tx(tag, f"http://x/{tag}")
+    r.update(transaction_value=v, original_currency=cur, value_unit=unit)
+    return r
+
+
+def test_value_conflict_flag_only_for_same_units():
+    m = merge_records([_val("a", 100, "INR", "crore"), _val("b", 120, "INR", "crore")])[0]
+    assert m.get("value_conflict") is True
+    m = merge_records([_val("c", 100, "INR", "crore"), _val("d", 12, "USD", "million")])[0]
+    assert not m.get("value_conflict")
+
+
+def test_stated_date_replaces_inferred_date():
+    a = _tx("a", "http://x/1", date="2026-11-14"); a["date_inferred"] = True
+    b = _tx("b", "http://x/2", date="2026-11-10"); b["date_inferred"] = False
+    m = merge_records([a, b])[0]
+    assert m["announcement_date"] == "2026-11-10" and m["date_inferred"] is False

@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES_FILE = ROOT / "data" / "sources.json"
+SOURCES_EXTRA_FILE = ROOT / "data" / "sources.extra.json"  # shipped candidates, never overwrites your choices
 
 USER_AGENT = "IndiaHealthcareDealIntelligence/1.0 (research project; RSS reader)"
 HTTP_TIMEOUT = 20
@@ -21,6 +22,9 @@ OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "")  # must end with ":free"
 
 INGEST_URL = os.getenv("INGEST_URL", "")
 INGEST_SECRET = os.getenv("INGEST_SECRET", "")
+
+TRIAGE_BATCH_SIZE = int(os.getenv("TRIAGE_BATCH_SIZE", "40"))
+TRIAGE_MIN_CANDIDATES = 4  # fewer than this: skip triage and extract directly
 
 # Publication guidance. Everything still goes to the human review queue in v1.
 MIN_CONFIDENCE_TO_QUEUE = 0.70

@@ -1,0 +1,13 @@
+{
+  "_note": "New candidate sources shipped with v2. All are verified:false. To use one: run python -m backend.collectors.verify_sources, read the site's terms, then copy the entry into data/sources.json and set verified to true. Your sources.json always wins.",
+  "sources": [
+    {"name": "NSE - corporate announcements", "site": "https://www.nseindia.com", "feed": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml", "kind": "filing", "triage": false, "verified": false,
+     "note": "Official NSE RSS feed. Covers acquisitions, mergers, fund raises told to the exchange. Check NSE terms of use before enabling. Cloud servers are sometimes blocked: verify_sources will show it."},
+    {"name": "NSE - SAST Regulation 29 (stake acquisitions)", "site": "https://www.nseindia.com", "feed": "https://nsearchives.nseindia.com/content/RSS/Sast_Regulation29.xml", "kind": "filing", "triage": false, "verified": false,
+     "note": "Official NSE RSS. Disclosures when someone crosses a stake threshold in a listed company."},
+    {"name": "NSE - offer documents", "site": "https://www.nseindia.com", "feed": "https://nsearchives.nseindia.com/content/RSS/Offer_Documents.xml", "kind": "filing", "triage": false, "verified": false,
+     "note": "Official NSE RSS. Open offers, buybacks, rights issues, IPO documents."},
+    {"name": "Entrackr", "site": "https://entrackr.com", "feed": "https://entrackr.com/rss", "kind": "news", "triage": true, "verified": false,
+     "note": "Startup funding news. Feed address not confirmed: run verify_sources. Read terms first."}
+  ]
+}

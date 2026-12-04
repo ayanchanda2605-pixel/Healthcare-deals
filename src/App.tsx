@@ -7,7 +7,7 @@ import Companies from './pages/Companies'
 import CompanyProfile from './pages/CompanyProfile'
 import Investors from './pages/Investors'
 import Analytics from './pages/Analytics'
-import Reports from './pages/Reports'
+import Admin from './pages/Admin'
 import Methodology from './pages/Methodology'
 
 export default function App() {
@@ -21,9 +21,9 @@ export default function App() {
         <Route path="companies/:slug" element={<CompanyProfile />} />
         <Route path="investors" element={<Investors />} />
         <Route path="analytics" element={<Analytics />} />
-        <Route path="reports" element={<Reports />} />
+        <Route path="admin" element={<Admin />} />
         <Route path="methodology" element={<Methodology />} />
-        <Route path="*" element={<div className="py-20 text-center text-slate-500">Page not found.</div>} />
+        <Route path="*" element={<div className="py-20 text-center text-muted">Page not found.</div>} />
       </Route>
     </Routes>
   )

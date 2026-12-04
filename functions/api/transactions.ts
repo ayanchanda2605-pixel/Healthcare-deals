@@ -58,7 +58,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const rows = await env.DB.prepare(
       `SELECT t.transaction_id, t.transaction_title, t.transaction_type, t.announcement_date,
               t.transaction_status, t.primary_sector, t.sub_sector, t.transaction_value,
-              t.original_currency, t.value_unit, t.value_basis, t.stake_percentage,
+              t.original_currency, t.value_unit, t.value_basis, t.stake_percentage, t.trust_level, t.corroboration_count, t.published_at,
               (SELECT GROUP_CONCAT(e.entity_name, '; ') FROM transaction_parties tp JOIN entities e ON e.entity_id = tp.entity_id
                  WHERE tp.transaction_id = t.transaction_id AND tp.party_role IN ('acquirer','investor')) AS acquirers,
               (SELECT GROUP_CONCAT(e.entity_name, '; ') FROM transaction_parties tp JOIN entities e ON e.entity_id = tp.entity_id

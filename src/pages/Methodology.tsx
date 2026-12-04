@@ -1,43 +1,42 @@
 import { Card, PageHeader } from '../components/ui'
-import { formatDate, useApi } from '../services/api'
+import { TRUST, formatDate, timeAgo, useApi } from '../services/api'
 
 const sections: [string, string[]][] = [
-  ['Coverage', [
-    'Publicly reported transactions involving Indian healthcare businesses: M&A, private equity and venture capital, capital markets offerings, joint ventures and material licensing deals.',
-    'Six sectors: pharmaceuticals, hospitals and healthcare services, diagnostics, medical devices, biotechnology and life sciences, and healthcare technology.',
-    'Foreign deals are included only where there is a meaningful Indian connection. The target historical start date is 1 January 2024.',
+  ['What is covered', [
+    'Publicly reported deals involving Indian healthcare businesses: mergers and acquisitions, private equity and venture capital, share offerings, joint ventures and licensing deals.',
+    'Six sectors: pharma, hospitals and healthcare services, diagnostics, medical devices, biotech and life sciences, and health technology. The start date is 1 January 2024.',
+    'This is not a complete census. Private deals that are never announced, and articles behind paywalls, are not seen.',
   ]],
-  ['Sources', [
-    'Only public RSS feeds and permitted public pages are used. Paywalls, logins and anti-bot protections are never bypassed.',
-    'Historical coverage depends on what free sources and manually supplied links allow. It is not complete and should not be read as a full market census.',
+  ['Where the data comes from', [
+    'Only public RSS feeds and official exchange or regulator notices whose terms allow automated reading. Paywalls, logins and bot blocks are never bypassed.',
+    'A scheduled job reads these sources every hour. This page checks for new deals every minute while it is open and adds them without a reload.',
   ]],
-  ['AI processing', [
-    'Articles are first filtered by keyword rules. A language model then classifies and extracts structured fields. Every output is validated against a strict schema.',
-    'Where the model sees only a headline or short excerpt, fields it cannot support are left blank. Values are never estimated.',
+  ['How a deal gets published', [
+    'Keyword rules and a quick AI screen drop most articles. An AI model then reads the rest and fills a fixed form. Software checks that every figure it gives actually appears in the article text, and removes any that do not.',
+    'A deal goes live by itself only if it passes strict rules: a named target and a named buyer or investor, high model confidence, no disagreement between sources on a figure, and a good enough source. Everything else waits for the editor.',
+    'The editor can hide, edit or permanently delete any deal. A deleted deal is remembered and will not come back.',
   ]],
-  ['Review and publication', [
-    'Every record is held in a review queue and is published only after a human check against the source article. The AI confidence score is an internal quality signal. It is not the probability that a deal occurred.',
+  ['Sourcing labels', Object.entries(TRUST).filter(([k]) => k !== 'pending').map(([, v]) => `${v.label}: ${v.text}`)],
+  ['Duplicates', [
+    'One deal is shown once, with all its articles linked. Records match on buyer and target names, deal type and date. If a match is uncertain, the two records stay separate.',
   ]],
-  ['Deduplication', [
-    'One transaction is shown once, with all supporting articles linked. Records are matched on normalised acquirer and target names, deal type and announcement month. Uncertain matches are kept separate rather than merged.',
+  ['Money figures', [
+    'Undisclosed values are blank, never zero. Currency and unit are shown as reported. Enterprise value, equity value and investment amount are labelled separately and are not added together. Nothing is converted between currencies.',
   ]],
-  ['Financial data definitions', [
-    'Undisclosed values are blank, never zero. Currency and unit are shown as reported. Enterprise value, equity value, investment amount and consideration are labelled separately and are not added together. No currency conversion is applied.',
-  ]],
-  ['Limitations', [
-    'Private and confidential transactions are not captured. Reported values can differ between publications. Some records may contain errors despite review. Verify against the original source before relying on any figure.',
+  ['Limits', [
+    'Software can misread an article, and reported figures can differ between publications. Automatic publishing trades some accuracy for speed, which is why each deal carries a sourcing label. Check the original source before relying on any number.',
   ]],
 ]
 
 export default function Methodology() {
   const s = useApi<{ lastSuccessfulRun: string | null }>('/api/status')
   return (
-    <div className="max-w-3xl space-y-4">
-      <PageHeader title="Methodology" subtitle="How the data is collected, checked and presented." />
+    <div className="max-w-3xl space-y-5">
+      <PageHeader title="Method" subtitle="How deals are found, checked and published." />
       {sections.map(([h, ps]) => (
-        <Card key={h} title={h}>{ps.map((p, i) => <p key={i} className="mb-2 text-sm leading-relaxed last:mb-0">{p}</p>)}</Card>
+        <Card key={h} title={h}>{ps.map((p, i) => <p key={i} className="mb-2 text-[15px] leading-relaxed last:mb-0">{p}</p>)}</Card>
       ))}
-      <Card title="Last successful pipeline run"><p className="text-sm">{s.data?.lastSuccessfulRun ? formatDate(s.data.lastSuccessfulRun) : 'Not available yet'}</p></Card>
+      <Card title="Last pipeline run"><p className="text-sm">{s.data?.lastSuccessfulRun ? `${formatDate(s.data.lastSuccessfulRun)} (${timeAgo(s.data.lastSuccessfulRun)})` : 'Not available yet'}</p></Card>
     </div>
   )
 }

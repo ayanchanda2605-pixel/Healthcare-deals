@@ -5,7 +5,12 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
   if (!Number.isInteger(id) || id < 1) return fail('Invalid id', 400)
   try {
     const t = await env.DB.prepare(
-      `SELECT * FROM transactions WHERE transaction_id = ? AND publication_status = 'published'`,
+      `SELECT transaction_id, transaction_title, transaction_type, announcement_date, agreement_date, completion_date,
+              transaction_status, primary_sector, sub_sector, transaction_value, original_currency, value_unit, value_basis,
+              stake_percentage, investment_amount, strategic_rationale, transaction_summary, confidence_score,
+              corroboration_count, conflicting_values, review_notes, trust_level, auto_publish_reason, date_inferred,
+              published_at, created_at, updated_at, last_verified_at
+       FROM transactions WHERE transaction_id = ? AND publication_status = 'published'`,
     ).bind(id).first()
     if (!t) return fail('Not found', 404)
     const parties = await env.DB.prepare(

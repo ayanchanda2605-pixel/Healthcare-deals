@@ -8,21 +8,24 @@ export default function Investors() {
   const { data, error, loading } = useApi<{ data: Row[] }>('/api/investors')
   return (
     <div>
-      <PageHeader title="Investors and acquirers" subtitle="Ranked by number of published transactions as acquirer or investor. Only deals in this database are counted." />
-      {loading && <Loading />}{error && <ErrorBox message={error} />}
+      <PageHeader title="Buyers and investors" subtitle="Ranked by the number of deals they appear in here. Only deals in this database are counted, so this is not a market league table." />
+      {loading && !data && <Loading />}{error && <ErrorBox message={error} />}
       {data && (data.data.length === 0 ? <Empty message="No investors yet." /> : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Name</th><th>Type</th><th>Deals</th><th>Latest deal</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.data.map(r => (
-                <tr key={r.slug} className="hover:bg-slate-50">
-                  <td className="px-3 py-2"><Link className="font-medium text-navy-900 hover:underline" to={`/companies/${r.slug}`}>{r.entity_name}</Link></td>
-                  <td className="capitalize">{r.entity_type.replace('_', ' ')}</td><td className="num">{r.deals}</td><td className="num">{formatDate(r.latest_deal)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="overflow-hidden rounded-md border border-rule bg-white">
+          <div className="hidden grid-cols-[40px_1fr_160px_70px_110px] gap-4 border-b border-rule bg-paper px-4 py-2 text-xs font-medium text-muted md:grid">
+            <div>#</div><div>Name</div><div>Type</div><div className="text-right">Deals</div><div className="text-right">Latest</div>
+          </div>
+          <ol className="divide-y divide-rule">
+            {data.data.map((r, i) => (
+              <li key={r.slug} className="grid grid-cols-[28px_1fr_auto] gap-x-4 px-4 py-2.5 md:grid-cols-[40px_1fr_160px_70px_110px] md:items-center">
+                <span className="num text-sm text-muted">{i + 1}</span>
+                <Link className="font-medium text-ink hover:text-pine-deep hover:underline" to={`/companies/${r.slug}`}>{r.entity_name}</Link>
+                <span className="hidden text-sm capitalize text-muted md:block">{r.entity_type.replace('_', ' ')}</span>
+                <span className="num text-right text-sm">{r.deals}</span>
+                <span className="num hidden text-right text-[13px] text-muted md:block">{formatDate(r.latest_deal)}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       ))}
     </div>

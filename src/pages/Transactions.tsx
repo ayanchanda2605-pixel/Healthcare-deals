@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { Empty, ErrorBox, Loading, PageHeader } from '../components/ui'
+import { Empty, ErrorBox, Loading, PageHeader, btnCls, inputCls } from '../components/ui'
 import TxTable from '../components/TxTable'
 import { SECTORS, TxRow, TYPE_LABELS, useApi } from '../services/api'
 
 const INITIAL = { q: '', sector: '', type: '', status: '', acquirer: '', target: '', from: '', to: '', minValue: '', maxValue: '' }
-const inputCls = 'w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-accent-dark focus:outline-none'
 
 export default function Transactions() {
   const [f, setF] = useState(INITIAL)
+  const [more, setMore] = useState(false)
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('date')
   const [dir, setDir] = useState('desc')
@@ -16,47 +16,57 @@ export default function Transactions() {
   const { data, error, loading } = useApi<{ total: number; pageSize: number; data: TxRow[] }>(`/api/transactions?${qs}`)
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
   const set = (k: keyof typeof INITIAL) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setF({ ...f, [k]: e.target.value }); setPage(1) }
+  const active = Object.values(f).filter(Boolean).length
 
   return (
     <div>
-      <PageHeader title="Transactions" subtitle="Published, reviewed healthcare transactions. Values are shown as reported; blank means undisclosed." />
-      <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
-        <input className={inputCls} placeholder="Search title or summary" value={f.q} onChange={set('q')} />
-        <select className={inputCls} value={f.sector} onChange={set('sector')}>
-          <option value="">All sectors</option>{SECTORS.map(s => <option key={s}>{s}</option>)}
-        </select>
-        <select className={inputCls} value={f.type} onChange={set('type')}>
-          <option value="">All types</option>{Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select className={inputCls} value={f.status} onChange={set('status')}>
-          <option value="">All statuses</option>
-          {['announced', 'pending', 'completed', 'terminated', 'unknown'].map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <input className={inputCls} placeholder="Acquirer / investor" value={f.acquirer} onChange={set('acquirer')} />
-        <input className={inputCls} placeholder="Target" value={f.target} onChange={set('target')} />
-        <input className={inputCls} type="date" aria-label="From date" value={f.from} onChange={set('from')} />
-        <input className={inputCls} type="date" aria-label="To date" value={f.to} onChange={set('to')} />
-        <input className={inputCls} type="number" placeholder="Min value (as reported)" value={f.minValue} onChange={set('minValue')} />
-        <input className={inputCls} type="number" placeholder="Max value (as reported)" value={f.maxValue} onChange={set('maxValue')} />
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
-          <select className={inputCls + ' max-w-48'} value={sort} onChange={e => setSort(e.target.value)}>
-            <option value="date">Sort: date</option><option value="value">Sort: value</option><option value="title">Sort: title</option>
+      <PageHeader title="All deals" subtitle="Every published deal, newest first. A blank value means the deal value was not disclosed." />
+      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <input className={inputCls} placeholder="Search deals" aria-label="Search deals" value={f.q} onChange={set('q')} />
+          <select className={inputCls} aria-label="Sector" value={f.sector} onChange={set('sector')}>
+            <option value="">All sectors</option>{SECTORS.map(s => <option key={s}>{s}</option>)}
           </select>
-          <button className="rounded border border-slate-300 px-3 text-sm hover:bg-slate-50" onClick={() => setDir(dir === 'desc' ? 'asc' : 'desc')}>{dir === 'desc' ? 'Descending' : 'Ascending'}</button>
-          <button className="rounded border border-slate-300 px-3 text-sm hover:bg-slate-50" onClick={() => { setF(INITIAL); setPage(1) }}>Clear filters</button>
+          <select className={inputCls} aria-label="Deal type" value={f.type} onChange={set('type')}>
+            <option value="">All deal types</option>{Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <div className="flex gap-2">
+            <button className={btnCls + ' flex-1'} onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Fewer filters' : 'More filters'}</button>
+            {active > 0 && <button className={btnCls} onClick={() => { setF(INITIAL); setPage(1) }}>Clear</button>}
+          </div>
         </div>
+        {more && (
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <select className={inputCls} aria-label="Status" value={f.status} onChange={set('status')}>
+              <option value="">Any status</option>{['announced', 'pending', 'completed', 'terminated', 'unknown'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <input className={inputCls} placeholder="Buyer or investor" aria-label="Buyer or investor" value={f.acquirer} onChange={set('acquirer')} />
+            <input className={inputCls} placeholder="Target" aria-label="Target" value={f.target} onChange={set('target')} />
+            <div />
+            <input className={inputCls} type="date" aria-label="From date" value={f.from} onChange={set('from')} />
+            <input className={inputCls} type="date" aria-label="To date" value={f.to} onChange={set('to')} />
+            <input className={inputCls} type="number" placeholder="Min value" aria-label="Minimum value" value={f.minValue} onChange={set('minValue')} />
+            <input className={inputCls} type="number" placeholder="Max value" aria-label="Maximum value" value={f.maxValue} onChange={set('maxValue')} />
+            <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
+              <select className={inputCls + ' max-w-48'} aria-label="Sort by" value={sort} onChange={e => setSort(e.target.value)}>
+                <option value="date">Sort by date</option><option value="value">Sort by value</option><option value="title">Sort by title</option>
+              </select>
+              <button className={btnCls} onClick={() => setDir(dir === 'desc' ? 'asc' : 'desc')}>{dir === 'desc' ? 'High to low' : 'Low to high'}</button>
+            </div>
+            <p className="text-xs text-muted sm:col-span-2 lg:col-span-4">Value filters compare the number as reported. Rupee crore and US dollar million are not converted, so use them with one currency in mind.</p>
+          </div>
+        )}
       </div>
-      <p className="mb-2 text-xs text-slate-500">Value filters compare the number as reported, so mixed currencies or units are not comparable. Use them with a currency in mind.</p>
-      {loading && <Loading />}
+      {loading && !data && <Loading />}
       {error && <ErrorBox message={error} />}
-      {data && (data.data.length ? <TxTable rows={data.data} /> : <Empty message="No transactions match these filters." />)}
+      {data && (data.data.length ? <TxTable rows={data.data} /> : <Empty message="No deals match these filters. Clear a filter to see more." />)}
       {data && data.total > 0 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
-          <span>{data.total} transactions</span>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+          <span className="num">{data.total} deals</span>
           <div className="flex items-center gap-2">
-            <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40">Prev</button>
-            <span>Page {page} of {pages}</span>
-            <button disabled={page >= pages} onClick={() => setPage(page + 1)} className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40">Next</button>
+            <button disabled={page <= 1} onClick={() => setPage(page - 1)} className={btnCls}>Previous</button>
+            <span className="num">Page {page} of {pages}</span>
+            <button disabled={page >= pages} onClick={() => setPage(page + 1)} className={btnCls}>Next</button>
           </div>
         </div>
       )}

@@ -10,31 +10,28 @@ interface Profile {
 export default function CompanyProfile() {
   const { slug } = useParams()
   const { data, error, loading } = useApi<Profile>(`/api/companies/${slug}`)
-  if (loading) return <Loading />
-  if (error || !data) return <ErrorBox message={error ?? 'Not found'} />
+  if (loading && !data) return <Loading />
+  if (error || !data) return <ErrorBox message={error ?? 'Company not found'} />
   const e = data.entity
   return (
     <div>
-      <Link to="/companies" className="text-sm text-accent-dark hover:underline">← Companies</Link>
+      <Link to="/companies" className="text-sm text-pine-deep hover:underline">All companies</Link>
       <div className="mt-3"><PageHeader title={e.entity_name} subtitle={[e.primary_sector, e.headquarters].filter(Boolean).join(' · ') || undefined} /></div>
-      {e.description && <p className="mb-4 text-sm">{e.description}</p>}
-      {e.website && <p className="mb-4 text-sm"><a className="text-accent-dark hover:underline" href={e.website} target="_blank" rel="noopener noreferrer">{e.website}</a></p>}
-      <Card title="Transaction history">
-        {data.transactions.length === 0 ? <Empty message="No published transactions." /> : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Date</th><th>Transaction</th><th>Role</th><th>Type</th><th>Value</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.transactions.map(t => (
-                <tr key={t.transaction_id}>
-                  <td className="num py-2 pr-3 whitespace-nowrap">{formatDate(t.announcement_date)}</td>
-                  <td className="pr-3"><Link className="font-medium text-navy-900 hover:underline" to={`/transactions/${t.transaction_id}`}>{t.transaction_title}</Link></td>
-                  <td className="pr-3 capitalize">{t.party_role.replace('_', ' ')}</td>
-                  <td className="pr-3">{TYPE_LABELS[t.transaction_type] ?? t.transaction_type}</td>
-                  <td className="num">{formatValue(t.transaction_value, t.original_currency, t.value_unit)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {e.description && <p className="mb-4 max-w-2xl text-sm">{e.description}</p>}
+      {e.website && <p className="mb-4 text-sm"><a className="text-pine-deep hover:underline" href={e.website} target="_blank" rel="noopener noreferrer">{e.website}</a></p>}
+      <Card title="Deal history">
+        {data.transactions.length === 0 ? <Empty message="No published deals." /> : (
+          <ul className="divide-y divide-rule">
+            {data.transactions.map(t => (
+              <li key={t.transaction_id} className="grid gap-x-4 gap-y-1 py-3 md:grid-cols-[92px_1fr_140px_150px] md:items-center">
+                <span className="num text-[13px] text-muted">{formatDate(t.announcement_date)}</span>
+                <div><Link className="font-medium text-ink hover:text-pine-deep hover:underline" to={`/transactions/${t.transaction_id}`}>{t.transaction_title}</Link>
+                  <div className="text-xs capitalize text-muted">{t.party_role.replace('_', ' ')} · {TYPE_LABELS[t.transaction_type] ?? t.transaction_type}</div></div>
+                <span className="hidden md:block" />
+                <span className="num text-sm md:text-right">{formatValue(t.transaction_value, t.original_currency, t.value_unit)}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
     </div>

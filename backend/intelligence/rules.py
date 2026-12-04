@@ -18,8 +18,18 @@ NOISE = re.compile(r"\b(launch(es|ed)?\s+(new\s+)?(drug|product|tablet|vaccine)|
                    r"share price target|stocks? to watch|dividend|recall)\b", re.I)
 
 
-def passes_prefilter(headline: str, excerpt: str = "") -> tuple[bool, str]:
+FILING_DEAL = re.compile(
+    r"\b(acqui\w+|stake|merg\w+|amalgamat\w+|scheme of arrangement|demerger|divest\w*|slump sale|open offer|"
+    r"preferential|qip|rights issue|offer for sale|ipo|draft red herring|drhp|joint venture|\bjv\b|"
+    r"subscription agreement|share purchase|investment in|licen[cs]\w+|business transfer)\b", re.I)
+
+
+def passes_prefilter(headline: str, excerpt: str = "", kind: str = "news") -> tuple[bool, str]:
     text = f"{headline} {excerpt}"
+    if kind == "filing":
+        # Exchange notices rarely say "pharma" in the subject line, so the health words are not required here.
+        # The AI call still decides whether it is a healthcare deal.
+        return (True, "ok") if FILING_DEAL.search(text) else (False, "no_deal_keywords")
     if not HEALTH.search(text):
         return False, "not_healthcare"
     if not DEAL.search(text):

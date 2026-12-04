@@ -86,6 +86,8 @@ def merge_records(records: list[dict]) -> list[dict]:
             if verdict == "same":
                 m["source_urls"] = list(dict.fromkeys(m["source_urls"] + rec["source_urls"]))
                 _record_conflicts(m, rec)
+                if m.get("date_inferred") and not rec.get("date_inferred") and rec.get("announcement_date"):
+                    m["announcement_date"], m["date_inferred"] = rec["announcement_date"], False  # a stated date beats a guessed one
                 for k in ("transaction_value", "stake_percentage", "agreement_date", "completion_date", "strategic_rationale"):
                     if m.get(k) is None and rec.get(k) is not None:
                         m[k] = rec[k]
@@ -117,6 +119,7 @@ def _record_conflicts(base: dict, other: dict) -> None:
                                       {"value": b, "currency": ub[0], "unit": ub[1]}],
                 "sources": other["source_urls"]})
             if ua == ub:
+                base["value_conflict"] = True
                 base.setdefault("warnings", []).append(f"sources disagree on transaction_value: {a} vs {b}")
             else:
                 base.setdefault("warnings", []).append(
@@ -124,5 +127,30 @@ def _record_conflicts(base: dict, other: dict) -> None:
                     f"{a} {ua[0]} {ua[1]} vs {b} {ub[0]} {ub[1]}")
     c, d = base.get("stake_percentage"), other.get("stake_percentage")
     if c is not None and d is not None and c != d:
+        base["value_conflict"] = True
         base.setdefault("conflicting_values", []).append({"stake_percentage": [c, d], "sources": other["source_urls"]})
         base.setdefault("warnings", []).append(f"sources disagree on stake_percentage: {c} vs {d}")
+
+
+def from_state(row: dict) -> dict:
+    """Turn a row from /api/internal/state (recent or deleted deal) into a record same_deal() can compare."""
+    split = lambda v: [x for x in (v or "").split("||") if x]
+    return {"transaction_type": row.get("transaction_type") or "other", "announcement_date": row.get("announcement_date"),
+            "acquirers": split(row.get("acquirers")), "targets": split(row.get("targets")),
+            "dedup_key": row.get("dedup_key"), "deleted": bool(row.get("deleted"))}
+
+
+def match_known(records: list[dict], known_rows: list[dict]) -> tuple[list[dict], int]:
+    """Re-use the stored dedup_key for deals already in the database (names or months differ slightly), and
+    drop records that match a deal you deleted. Returns (records, number_dropped_as_deleted)."""
+    known = [from_state(r) for r in known_rows]
+    out, dropped = [], 0
+    for rec in records:
+        hit = next((k for k in known if same_deal(k, rec) == "same"), None)
+        if hit and hit["deleted"]:
+            dropped += 1
+            continue
+        if hit:
+            rec["dedup_key"] = hit["dedup_key"]
+        out.append(rec)
+    return out, dropped

@@ -75,6 +75,8 @@ def parse_feed(content: bytes, source: Source) -> list[dict]:
             "permitted_text_excerpt": clean_excerpt(e.get("summary", "")),
             "content_hash": content_hash(title, link),
             "processing_status": "pending",
+            "source_kind": source.kind,
+            "triage": source.triage,
         })
     return articles
 

@@ -105,7 +105,7 @@ For each feed that shows `OK`, read that site's terms. If automated reading is a
 $env:GEMINI_API_KEY="..."; $env:GEMINI_MODEL="..."
 python -m backend.pipeline --dry-run
 ```
-Then run the "Update pipeline" workflow manually from the Actions tab. Read its logs. After that it runs every 6 hours (GitHub may delay runs).
+Then run the "Update pipeline" workflow manually from the Actions tab. Read its logs. After that it runs every hour (GitHub may delay runs).
 
 ## 9. Review queue (how deals become public)
 

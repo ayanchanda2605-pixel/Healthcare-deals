@@ -12,9 +12,10 @@ from backend import config
 from backend.collectors.rss_collector import collect
 from backend.collectors.source_registry import load_sources
 from backend.database.ingest_client import IngestClient
-from backend.intelligence.deduplicator import merge_records
+from backend.intelligence.deduplicator import match_known, merge_records
 from backend.intelligence.extractor import ExtractionFailed, Extractor, QuotaExhausted
 from backend.intelligence.rules import passes_prefilter
+from backend.intelligence.triage import triage
 from backend.intelligence.validator import should_queue, validate
 
 log = logging.getLogger("pipeline")
@@ -35,6 +36,7 @@ def build_transaction(ex, article: dict, warnings: list[str]) -> dict:
                + [{"name": n, "role": tgt_role, "entity_type": "company"} for n in ex.targets]
                + [{"name": n, "role": "seller", "entity_type": "company"} for n in ex.sellers])
     announced = ex.announcement_date
+    inferred = not announced
     if not announced and article.get("publication_date"):
         warnings = warnings + ["announcement date not stated: article publication date used instead, please verify"]
     title = f"{' & '.join(ex.acquirers) or 'Undisclosed party'} / {' & '.join(ex.targets) or 'Undisclosed target'}: {LABELS.get(t, 'transaction')}"
@@ -47,13 +49,14 @@ def build_transaction(ex, article: dict, warnings: list[str]) -> dict:
         "strategic_rationale": ex.strategic_rationale, "transaction_summary": ex.transaction_summary,
         "confidence_score": ex.confidence_score, "parties": parties, "acquirers": ex.acquirers, "targets": ex.targets,
         "source_urls": [article["canonical_url"]], "warnings": warnings, "data_origin": "pipeline",
+        "date_inferred": inferred, "value_conflict": False,
     }
 
 
 def run(dry_run: bool = False, extractor: Extractor | None = None, client: IngestClient | None = None,
         articles_in: list[dict] | None = None) -> dict:
-    stats = dict(collected=0, new=0, prefiltered=0, ai_calls=0, transactions=0, queued_for_quota=0, failed=0)
-    state = {"known_urls": [], "pending": [], "ai_calls_today": 0}
+    stats = dict(collected=0, new=0, prefiltered=0, triaged_out=0, ai_calls=0, skipped_deleted=0, transactions=0, queued_for_quota=0, failed=0)
+    state = {"known_urls": [], "pending": [], "ai_calls_today": 0, "recent_transactions": []}
     if not dry_run:
         client = client or IngestClient()
         state = client.get_state()
@@ -79,7 +82,7 @@ def run(dry_run: bool = False, extractor: Extractor | None = None, client: Inges
     to_send_articles: list[dict] = []
     candidates: list[dict] = []
     for a in queue.values():
-        ok, reason = passes_prefilter(a["headline"], a.get("permitted_text_excerpt", ""))
+        ok, reason = passes_prefilter(a["headline"], a.get("permitted_text_excerpt", ""), a.get("source_kind", "news"))
         if ok:
             candidates.append(a)
         else:
@@ -88,8 +91,25 @@ def run(dry_run: bool = False, extractor: Extractor | None = None, client: Inges
 
     budget = max(0, min(config.MAX_AI_CALLS_PER_RUN, config.MAX_AI_CALLS_PER_DAY - state["ai_calls_today"]))
     extractor = extractor or Extractor()
-    tx_records: list[dict] = []
     quota_hit = False
+    # Screen general-news headlines in one cheap batch call. Filings are already narrow and skip this.
+    # If triage fails, everything is extracted instead: triage can save quota but never lose a deal.
+    screen = [a for a in candidates if a.get("triage", True) and a.get("source_kind", "news") == "news"]
+    if len(screen) >= config.TRIAGE_MIN_CANDIDATES and budget > 0:
+        try:
+            kept, dropped, calls = triage(screen, extractor.call_fn)
+            stats["ai_calls"] += calls
+            budget = max(0, budget - calls)
+            gone = {id(a) for a in dropped}
+            for a in dropped:
+                stats["triaged_out"] += 1
+                to_send_articles.append({**a, "processing_status": "rejected", "processing_error": "triage:not_a_deal"})
+            candidates = [a for a in candidates if id(a) not in gone]
+        except QuotaExhausted:
+            quota_hit = True
+        except ExtractionFailed as e:
+            log.warning("triage failed, extracting directly: %s", e)
+    tx_records: list[dict] = []
     consecutive_failures = 0
     for a in candidates:
         # after 3 failures in a row the AI service is probably unreachable: stop and queue the rest
@@ -127,6 +147,7 @@ def run(dry_run: bool = False, extractor: Extractor | None = None, client: Inges
             time.sleep(max(0, config.AI_CALL_GAP_SECONDS - (time.time() - started)))
 
     merged = merge_records(tx_records)
+    merged, stats["skipped_deleted"] = match_known(merged, state.get("recent_transactions", []))
     stats["transactions"] = len(merged)
     log.info("stats: %s", stats)
 

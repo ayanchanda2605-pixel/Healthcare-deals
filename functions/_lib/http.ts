@@ -1,6 +1,8 @@
 export interface Env {
   DB: D1Database
   INGEST_SECRET?: string
+  AUTO_PUBLISH?: string                // set to "off" to stop all automatic publishing
+  AUTO_PUBLISH_SINGLE_SOURCE?: string  // set to "off" to require 2+ publications or a filing
 }
 
 export function json(data: unknown, status = 200, extra: Record<string, string> = {}): Response {

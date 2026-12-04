@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Empty, ErrorBox, Loading, PageHeader } from '../components/ui'
+import { Empty, ErrorBox, Loading, PageHeader, inputCls } from '../components/ui'
 import { useApi } from '../services/api'
 
 interface Row { entity_name: string; slug: string; primary_sector: string | null; headquarters: string | null; deals: number }
@@ -10,18 +10,20 @@ export default function Companies() {
   const { data, error, loading } = useApi<{ data: Row[] }>(`/api/companies?q=${encodeURIComponent(q)}`)
   return (
     <div>
-      <PageHeader title="Companies" subtitle="Companies that appear in published transaction records." />
-      <input className="mb-4 w-full max-w-sm rounded border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Search companies" value={q} onChange={e => setQ(e.target.value)} />
-      {loading && <Loading />}{error && <ErrorBox message={error} />}
-      {data && (data.data.length === 0 ? <Empty message="No companies found." /> : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <PageHeader title="Companies" subtitle="Every company named in a published deal." />
+      <input className={inputCls + ' mb-5 max-w-sm'} placeholder="Search companies" aria-label="Search companies" value={q} onChange={e => setQ(e.target.value)} />
+      {loading && !data && <Loading />}{error && <ErrorBox message={error} />}
+      {data && (data.data.length === 0 ? <Empty message="No companies match." /> : (
+        <ul className="grid gap-px overflow-hidden rounded-md border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3">
           {data.data.map(c => (
-            <Link key={c.slug} to={`/companies/${c.slug}`} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-accent-dark">
-              <div className="font-medium text-navy-900">{c.entity_name}</div>
-              <div className="mt-1 text-xs text-slate-500">{c.primary_sector ?? 'Sector not stated'} · {c.deals} deal{c.deals === 1 ? '' : 's'}</div>
-            </Link>
+            <li key={c.slug} className="bg-white">
+              <Link to={`/companies/${c.slug}`} className="block px-4 py-3 hover:bg-pine-soft/50">
+                <div className="font-medium text-ink">{c.entity_name}</div>
+                <div className="mt-0.5 text-xs text-muted">{c.primary_sector ?? 'Sector not stated'} · <span className="num">{c.deals}</span> deal{c.deals === 1 ? '' : 's'}</div>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       ))}
     </div>
   )
