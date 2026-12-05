@@ -36,7 +36,7 @@ export default function Analytics() {
           <Card title="How well sourced" className="lg:col-span-2">
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               {data.trust.map(t => (
-                <li key={t.trust_level}><div className="num serif text-2xl font-semibold">{t.deals}</div>
+                <li key={t.trust_level}><div className="num display text-2xl font-semibold">{t.deals}</div>
                   <div className="text-xs text-muted">{TRUST[t.trust_level]?.label ?? t.trust_level}</div></li>
               ))}
             </ul>
@@ -46,7 +46,7 @@ export default function Analytics() {
       <Card title="Largest disclosed deals (as reported, not converted)">
         <table className="w-full text-sm"><tbody className="divide-y divide-rule">
           {data.largest.map(l => (
-            <tr key={l.transaction_id}><td className="py-2"><Link className="font-medium text-ink hover:text-pine-deep hover:underline" to={`/transactions/${l.transaction_id}`}>{l.transaction_title}</Link></td>
+            <tr key={l.transaction_id}><td className="py-2"><Link className="font-medium text-midnight hover:text-teal-deep hover:underline" to={`/transactions/${l.transaction_id}`}>{l.transaction_title}</Link></td>
               <td className="num text-right">{formatValue(l.transaction_value, l.original_currency, l.value_unit)}</td><td className="pl-3 text-xs text-muted">{BASIS_LABELS[l.value_basis]}</td></tr>
           ))}</tbody></table>
         <p className="mt-3 text-xs text-muted">The ranking sorts raw numbers, so it is only reliable within one currency and unit. No currency conversion is applied.</p>

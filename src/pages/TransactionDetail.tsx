@@ -27,27 +27,38 @@ export default function TransactionDetail() {
   const targets = data.parties.filter(p => ['target', 'issuer'].includes(p.party_role))
   const sellers = data.parties.filter(p => p.party_role === 'seller')
   const PartyList = ({ list }: { list: Detail['parties'] }) => list.length
-    ? <>{list.map((p, i) => <span key={i}>{i > 0 && ', '}<Link className="font-medium text-pine-deep hover:underline" to={`/companies/${p.slug}`}>{p.entity_name}</Link></span>)}</>
+    ? <>{list.map((p, i) => <span key={i}>{i > 0 && ', '}<Link className="font-medium text-teal-deep hover:underline" to={`/companies/${p.slug}`}>{p.entity_name}</Link></span>)}</>
     : <span className="text-muted">Not named</span>
 
   return (
     <div>
-      <Link to="/transactions" className="text-sm text-pine-deep hover:underline">All deals</Link>
-      <header className="mb-6 mt-3 max-w-3xl">
+      <Link to="/transactions" className="text-sm text-teal-deep hover:underline">All deals</Link>
+      <header className="mb-8 mt-4 max-w-4xl border-b border-rule pb-8">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span>{TYPE_LABELS[t.transaction_type] ?? t.transaction_type}</span>
           {t.primary_sector && <span>· {t.primary_sector}</span>}
           <span>· <span className="num">{formatDate(t.announcement_date)}</span></span>
         </div>
-        <h1 className="serif text-3xl font-semibold leading-tight md:text-4xl">{t.transaction_title}</h1>
+        <h1 className="display text-3xl font-semibold leading-[1.1] text-midnight md:text-5xl">{t.transaction_title}</h1>
       </header>
 
-      <div className={`mb-6 flex flex-wrap items-center gap-3 rounded-md border px-4 py-3 text-sm ${trust.tone === 'watch' ? 'border-signal/30 bg-signal-soft' : 'border-rule bg-white'}`}>
+      <dl className="mb-6 grid gap-px overflow-hidden rounded-sm border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4">
+        {[['Deal value', formatValue(t.transaction_value, t.original_currency, t.value_unit), t.transaction_value == null],
+          ['Stake', t.stake_percentage != null ? `${t.stake_percentage}%` : 'Undisclosed', t.stake_percentage == null],
+          ['Status', t.transaction_status === 'unknown' ? 'Not stated' : String(t.transaction_status).replace(/^./, (c: string) => c.toUpperCase()), false],
+          ['Announced', formatDate(t.announcement_date), false]].map(([k, v, muted]) => (
+          <div key={String(k)} className="bg-white px-5 py-4">
+            <dt className="text-xs text-muted">{k}</dt>
+            <dd className={`num display mt-1 text-2xl font-semibold ${muted ? 'text-muted' : 'text-midnight'}`}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className={`mb-6 flex flex-wrap items-center gap-3 rounded-sm border px-4 py-3 text-sm ${trust.tone === 'watch' ? 'border-amber/30 bg-amber-soft' : 'border-rule bg-white'}`}>
         <TrustBadge level={t.trust_level} full />
         <span className="text-muted">{trust.text}</span>
       </div>
       {caution.length > 0 && (
-        <ul className="mb-6 space-y-1 rounded-md border border-signal/30 bg-signal-soft px-4 py-3 text-sm text-signal">
+        <ul className="mb-6 space-y-1 rounded-sm border border-amber/30 bg-amber-soft px-4 py-3 text-sm text-amber">
           {caution.map(c => <li key={c}>{c}</li>)}
         </ul>
       )}
@@ -78,7 +89,7 @@ export default function TransactionDetail() {
             <ul className="space-y-3 text-sm">
               {data.sources.map((s, i) => (
                 <li key={i}>
-                  <a className="font-medium text-pine-deep hover:underline" href={s.canonical_url} target="_blank" rel="noopener noreferrer">{s.headline}</a>
+                  <a className="font-medium text-teal-deep hover:underline" href={s.canonical_url} target="_blank" rel="noopener noreferrer">{s.headline}</a>
                   <div className="text-xs text-muted">{s.publisher} · {formatDate(s.publication_date)}</div>
                 </li>
               ))}

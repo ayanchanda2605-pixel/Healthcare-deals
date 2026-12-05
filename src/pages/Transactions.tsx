@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Empty, ErrorBox, Loading, PageHeader, btnCls, inputCls } from '../components/ui'
+import { useSearchParams } from 'react-router-dom'
+import { Empty, ErrorBox, PageHeader, btnCls, inputCls } from '../components/ui'
+import { RowsSkeleton } from '../components/motion'
 import TxTable from '../components/TxTable'
 import { SECTORS, TxRow, TYPE_LABELS, useApi } from '../services/api'
 
 const INITIAL = { q: '', sector: '', type: '', status: '', acquirer: '', target: '', from: '', to: '', minValue: '', maxValue: '' }
 
 export default function Transactions() {
-  const [f, setF] = useState(INITIAL)
+  const [sp] = useSearchParams()
+  const [f, setF] = useState({ ...INITIAL, sector: sp.get('sector') ?? '', type: sp.get('type') ?? '', q: sp.get('q') ?? '' })
   const [more, setMore] = useState(false)
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('date')
@@ -20,8 +23,8 @@ export default function Transactions() {
 
   return (
     <div>
-      <PageHeader title="All deals" subtitle="Every published deal, newest first. A blank value means the deal value was not disclosed." />
-      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur">
+      <PageHeader title="Transactions" subtitle="Every published deal. Undisclosed values are shown as undisclosed, never as zero." />
+      <div className="sticky top-14 z-10 -mx-4 mb-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <input className={inputCls} placeholder="Search deals" aria-label="Search deals" value={f.q} onChange={set('q')} />
           <select className={inputCls} aria-label="Sector" value={f.sector} onChange={set('sector')}>
@@ -57,7 +60,7 @@ export default function Transactions() {
           </div>
         )}
       </div>
-      {loading && !data && <Loading />}
+      {loading && !data && <RowsSkeleton rows={8} />}
       {error && <ErrorBox message={error} />}
       {data && (data.data.length ? <TxTable rows={data.data} /> : <Empty message="No deals match these filters. Clear a filter to see more." />)}
       {data && data.total > 0 && (

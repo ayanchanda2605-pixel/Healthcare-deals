@@ -4,7 +4,7 @@ import { Env, json, fail } from '../_lib/http'
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const pub = "publication_status = 'published'"
   try {
-    const [totals, monthly, quarterly, sectors, types, pevc, largest, sums, trust] = await Promise.all([
+    const [totals, monthly, quarterly, sectors, types, pevc, largest, sums, trust, parties] = await Promise.all([
       env.DB.prepare(`SELECT COUNT(*) AS total,
           SUM(CASE WHEN transaction_value IS NOT NULL THEN 1 ELSE 0 END) AS with_value,
           SUM(CASE WHEN transaction_type IN ('pe_investment','vc_funding') THEN 1 ELSE 0 END) AS pe_vc,
@@ -28,9 +28,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
           FROM transactions WHERE ${pub} AND transaction_value IS NOT NULL
           GROUP BY original_currency, value_unit, value_basis ORDER BY total DESC`).all(),
       env.DB.prepare(`SELECT trust_level, COUNT(*) AS deals FROM transactions WHERE ${pub} GROUP BY trust_level`).all(),
+      // distinct buyers/investors and companies that appear in at least one published deal
+      env.DB.prepare(`SELECT COUNT(DISTINCT CASE WHEN tp.party_role IN ('acquirer','investor','jv_partner') THEN tp.entity_id END) AS investors,
+          COUNT(DISTINCT CASE WHEN tp.party_role IN ('target','issuer') THEN tp.entity_id END) AS companies
+          FROM transaction_parties tp JOIN transactions t ON t.transaction_id = tp.transaction_id AND t.${pub}`).first(),
     ])
     return json({
-      totals, monthly: monthly.results, quarterly: quarterly.results, sectors: sectors.results,
+      totals: { ...(totals as object), ...(parties as object) }, monthly: monthly.results, quarterly: quarterly.results, sectors: sectors.results,
       types: types.results, pevc: pevc.results, largest: largest.results, disclosedValueGroups: sums.results, trust: trust.results,
     })
   } catch { return fail('Database error', 500) }

@@ -78,30 +78,30 @@ export default function Admin() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {TABS.map(([k, label]) => (
           <button key={k} onClick={() => { setTab(k); setOpen(null) }} aria-pressed={tab === k}
-            className={`rounded-md border px-3 py-1.5 text-sm ${tab === k ? 'border-pine bg-pine-soft font-medium text-pine-deep' : 'border-rule bg-white text-ink'}`}>
+            className={`rounded-sm border px-3 py-1.5 text-sm ${tab === k ? 'border-teal bg-teal-soft font-medium text-teal-deep' : 'border-rule bg-white text-ink'}`}>
             {label} <span className="num text-muted">{counts[k] ?? 0}</span>
           </button>
         ))}
         <input className={inputCls + ' max-w-xs'} placeholder="Search" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />
         <button className={btnCls} onClick={() => { try { sessionStorage.removeItem(KEY) } catch { /* ignore */ } setSecret('') }}>Sign out</button>
       </div>
-      <p className="mb-3 min-h-5 text-sm text-pine-deep" role="status">{msg}</p>
+      <p className="mb-3 min-h-5 text-sm text-teal-deep" role="status">{msg}</p>
       {!rows.length && !busy && <Empty message={tab === 'pending_review' ? 'Nothing is waiting. Deals that fail the auto-publish rules show up here.' : 'No deals here.'} />}
       <ul className="space-y-3">
         {rows.map(r => (
-          <li key={r.transaction_id} className="rounded-md border border-rule bg-white">
+          <li key={r.transaction_id} className="rounded-sm border border-rule bg-white">
             <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className="num">{formatDate(r.announcement_date)}</span><span>{TYPE_LABELS[r.transaction_type] ?? r.transaction_type}</span>
                   <TrustBadge level={r.trust_level} />
-                  {r.date_inferred ? <span className="text-signal">date guessed</span> : null}
-                  {r.value_conflict ? <span className="text-signal">sources disagree</span> : null}
+                  {r.date_inferred ? <span className="text-amber">date guessed</span> : null}
+                  {r.value_conflict ? <span className="text-amber">sources disagree</span> : null}
                   {r.confidence_score != null && <span className="num">confidence {Math.round(r.confidence_score * 100)}%</span>}
                 </div>
-                <div className="mt-1 font-medium text-ink">{r.publication_status === 'published' ? <Link className="hover:text-pine-deep hover:underline" to={`/transactions/${r.transaction_id}`}>{r.transaction_title}</Link> : r.transaction_title}</div>
+                <div className="mt-1 font-medium text-ink">{r.publication_status === 'published' ? <Link className="hover:text-teal-deep hover:underline" to={`/transactions/${r.transaction_id}`}>{r.transaction_title}</Link> : r.transaction_title}</div>
                 <div className="mt-0.5 text-xs text-muted">{formatValue(r.transaction_value, r.original_currency, r.value_unit)}</div>
-                {tab === 'pending_review' && r.auto_publish_reason && <div className="mt-1 text-xs text-signal">Held because: {r.auto_publish_reason}</div>}
+                {tab === 'pending_review' && r.auto_publish_reason && <div className="mt-1 text-xs text-amber">Held because: {r.auto_publish_reason}</div>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {r.publication_status !== 'published' && <button className={btnPrimary} disabled={busy} onClick={() => act('publish', r.transaction_id)}>Publish</button>}
@@ -126,9 +126,9 @@ export default function Admin() {
                 </div>
                 <div className="space-y-3">
                   <div><div className="text-xs text-muted">Parties</div><div>{r.parties ?? 'None recorded'}</div></div>
-                  {r.review_notes && <div><div className="text-xs text-muted">Checks raised by software</div><div className="text-signal">{r.review_notes}</div></div>}
+                  {r.review_notes && <div><div className="text-xs text-muted">Checks raised by software</div><div className="text-amber">{r.review_notes}</div></div>}
                   <div><div className="text-xs text-muted">Sources</div>
-                    <ul className="space-y-1">{(r.sources ?? '').split(' ## ').filter(Boolean).map((s, i) => { const [pub, url] = s.split('|'); return <li key={i}><a className="text-pine-deep hover:underline" href={url} target="_blank" rel="noopener noreferrer">{pub}: {url}</a></li> })}</ul></div>
+                    <ul className="space-y-1">{(r.sources ?? '').split(' ## ').filter(Boolean).map((s, i) => { const [pub, url] = s.split('|'); return <li key={i}><a className="text-teal-deep hover:underline" href={url} target="_blank" rel="noopener noreferrer">{pub}: {url}</a></li> })}</ul></div>
                 </div>
               </div>
             )}
