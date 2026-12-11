@@ -24,18 +24,16 @@ export default function Layout() {
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey) }
   }, [])
 
-  const link = (active: boolean) => `relative px-3 py-2 text-sm transition-colors ${overHero
-    ? (active ? 'text-white' : 'text-onnavy hover:text-white')
-    : (active ? 'text-midnight font-medium' : 'text-muted hover:text-midnight')}`
+  const link = (active: boolean) => `relative px-3 py-2 text-sm transition-colors ${active ? 'text-white' : 'text-onnavy hover:text-white'}`
 
   return (
     <LiveContext.Provider value={live}>
       <div className="flex min-h-screen flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[60] focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-        <header className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300 ${menu ? 'border-b border-white/10 bg-midnight' : overHero ? 'border-b border-transparent bg-transparent' : 'border-b border-rule bg-white/95 backdrop-blur-sm'}`}>
+        <header className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300 ${menu ? 'border-b border-white/10 bg-midnight' : overHero ? 'border-b border-transparent bg-transparent' : 'border-b border-white/10 bg-midnight/95 backdrop-blur-sm'}`}>
           <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 md:px-6">
-            <Link to="/" className={`display text-[15px] font-semibold tracking-tight transition-colors ${overHero ? 'text-white' : 'text-midnight'}`} aria-label="India Healthcare Deal Intelligence, home">
-              India Healthcare <span className={overHero ? 'text-teal-glow' : 'text-teal'}>Deal Intelligence</span>
+            <Link to="/" className="display text-[15px] font-semibold tracking-tight text-white" aria-label="India Healthcare Deal Intelligence, home">
+              India Healthcare <span className="text-teal-glow">Deal Intelligence</span>
             </Link>
             <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
               <NavLink to="/transactions" className={({ isActive }) => link(isActive)}>Deals</NavLink>
@@ -55,11 +53,11 @@ export default function Layout() {
               {NAV.slice(1).map(([to, label]) => <NavLink key={to} to={to} className={({ isActive }) => link(isActive)}>{label}</NavLink>)}
             </nav>
             <div className="flex items-center gap-3">
-              <div className={`hidden items-center gap-2 text-xs lg:flex ${overHero ? 'text-onnavy' : 'text-muted'}`} aria-live="polite">
+              <div className="hidden items-center gap-2 text-xs text-onnavy lg:flex" aria-live="polite">
                 <span className={`live-dot inline-block h-1.5 w-1.5 rounded-full ${s ? 'bg-teal-glow' : 'bg-slate-400'}`} />
                 {s ? `Pipeline ran ${timeAgo(s.lastSuccessfulRun)}` : 'Connecting…'}
               </div>
-              <button className={`inline-flex h-9 w-9 items-center justify-center rounded-sm md:hidden ${overHero ? 'text-white' : 'text-midnight'}`}
+              <button className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-white md:hidden"
                 aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>
                 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                   {menu ? <path d="M4 4 16 16M16 4 4 16" stroke="currentColor" strokeWidth="1.6" /> : <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" />}

@@ -1,9 +1,21 @@
 import { ReactNode } from 'react'
-import { TRUST } from '../services/api'
+import { TRUST, sectorColor } from '../services/api'
+
+// A small colour-coded dot plus the sector name, used everywhere a sector is shown.
+// The colour is the same for a given sector across every page - a reader can learn
+// "teal = Pharmaceuticals" once and recognise it in a table, a chart, or a profile.
+export function SectorTag({ sector, className = '' }: { sector?: string | null; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+      <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: sectorColor(sector) }} aria-hidden="true" />
+      {sector ?? 'Sector not stated'}
+    </span>
+  )
+}
 
 export function Card({ title, children, className = '', aside }: { title?: string; children: ReactNode; className?: string; aside?: ReactNode }) {
   return (
-    <section className={`rounded-sm border border-rule bg-white ${className}`}>
+    <section className={`lift rounded-sm bg-white text-ink ${className}`}>
       {title && (
         <div className="flex items-baseline justify-between gap-3 border-b border-rule px-5 py-3">
           <h3 className="display text-[17px] font-semibold text-ink">{title}</h3>
@@ -37,8 +49,8 @@ export function ErrorBox({ message }: { message: string }) {
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-8 max-w-3xl">
-      <h1 className="display text-4xl font-semibold leading-[1.08] text-midnight md:text-5xl">{title}</h1>
-      {subtitle && <p className="mt-3 max-w-2xl text-[15px] text-muted">{subtitle}</p>}
+      <h1 className="display text-4xl font-semibold leading-[1.08] text-white md:text-5xl">{title}</h1>
+      {subtitle && <p className="mt-3 max-w-2xl text-[15px] text-onnavy">{subtitle}</p>}
     </div>
   )
 }

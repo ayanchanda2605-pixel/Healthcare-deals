@@ -31,6 +31,18 @@ export const SECTORS = [
   'Pharmaceuticals', 'Hospitals and Healthcare Services', 'Diagnostics',
   'Medical Devices and Equipment', 'Biotechnology and Life Sciences', 'Healthcare Technology',
 ]
+// Each sector gets its own restrained hue, used consistently everywhere a sector appears
+// (table rows, chart bars, company profiles) - colour carries real information here
+// (which sector), it isn't decoration. Chosen to read on both white and navy surfaces.
+export const SECTOR_COLORS: Record<string, string> = {
+  'Pharmaceuticals': '#1d6f7a',
+  'Hospitals and Healthcare Services': '#5a5fae',
+  'Diagnostics': '#2f6fa8',
+  'Medical Devices and Equipment': '#5b7083',
+  'Biotechnology and Life Sciences': '#3f7d52',
+  'Healthcare Technology': '#a84f72',
+}
+export const sectorColor = (sector?: string | null) => (sector && SECTOR_COLORS[sector]) || '#94a3b8'
 export const BASIS_LABELS: Record<string, string> = {
   enterprise_value: 'Enterprise value', equity_value: 'Equity value', investment_amount: 'Investment amount',
   consideration: 'Consideration', undetermined: 'Basis not stated',

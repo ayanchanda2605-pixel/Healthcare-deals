@@ -1,6 +1,6 @@
 import { Card, Empty, ErrorBox, Loading, PageHeader } from '../components/ui'
 import { SimpleBar } from '../components/Charts'
-import { BASIS_LABELS, TRUST, TYPE_LABELS, formatValue, useApi } from '../services/api'
+import { BASIS_LABELS, TRUST, TYPE_LABELS, formatValue, sectorColor, useApi } from '../services/api'
 import { Link } from 'react-router-dom'
 
 interface A {
@@ -29,7 +29,7 @@ export default function Analytics() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Deals per month"><SimpleBar data={data.monthly} xKey="month" /></Card>
         <Card title="Deals per quarter"><SimpleBar data={data.quarterly} xKey="quarter" /></Card>
-        <Card title="By sector"><SimpleBar horizontal data={data.sectors} xKey="sector" /></Card>
+        <Card title="By sector"><SimpleBar horizontal data={data.sectors} xKey="sector" colorFor={r => sectorColor(r.sector)} /></Card>
         <Card title="By deal type"><SimpleBar horizontal data={data.types.map(x => ({ ...x, label: TYPE_LABELS[x.transaction_type] ?? x.transaction_type }))} xKey="label" /></Card>
         <Card title="PE and VC deals per month" className="lg:col-span-2">{pevc.length ? <SimpleBar data={pevc} xKey="month" /> : <Empty message="No PE/VC deals yet." />}</Card>
         {data.trust && data.trust.length > 0 && (
@@ -47,7 +47,7 @@ export default function Analytics() {
         <table className="w-full text-sm"><tbody className="divide-y divide-rule">
           {data.largest.map(l => (
             <tr key={l.transaction_id}><td className="py-2"><Link className="font-medium text-midnight hover:text-teal-deep hover:underline" to={`/transactions/${l.transaction_id}`}>{l.transaction_title}</Link></td>
-              <td className="num text-right">{formatValue(l.transaction_value, l.original_currency, l.value_unit)}</td><td className="pl-3 text-xs text-muted">{BASIS_LABELS[l.value_basis]}</td></tr>
+              <td className="num-mono money text-right font-semibold">{formatValue(l.transaction_value, l.original_currency, l.value_unit)}</td><td className="pl-3 text-xs text-muted">{BASIS_LABELS[l.value_basis]}</td></tr>
           ))}</tbody></table>
         <p className="mt-3 text-xs text-muted">The ranking sorts raw numbers, so it is only reliable within one currency and unit. No currency conversion is applied.</p>
       </Card>
@@ -56,7 +56,7 @@ export default function Analytics() {
           <thead className="text-left text-xs font-medium text-muted"><tr><th>Currency</th><th>Unit</th><th>Basis</th><th>Deals</th><th className="text-right">Sum</th></tr></thead>
           <tbody className="divide-y divide-rule">
             {data.disclosedValueGroups.map((g, i) => (
-              <tr key={i}><td className="py-2">{g.original_currency ?? '—'}</td><td>{g.value_unit ?? '—'}</td><td>{BASIS_LABELS[g.value_basis]}</td><td className="num">{g.deals}</td><td className="num text-right">{new Intl.NumberFormat('en-IN').format(g.total)}</td></tr>
+              <tr key={i}><td className="py-2">{g.original_currency ?? '—'}</td><td>{g.value_unit ?? '—'}</td><td>{BASIS_LABELS[g.value_basis]}</td><td className="num">{g.deals}</td><td className="num-mono money text-right font-semibold">{new Intl.NumberFormat('en-IN').format(g.total)}</td></tr>
             ))}
           </tbody>
         </table>

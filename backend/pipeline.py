@@ -39,7 +39,11 @@ def build_transaction(ex, article: dict, warnings: list[str]) -> dict:
     inferred = not announced
     if not announced and article.get("publication_date"):
         warnings = warnings + ["announcement date not stated: article publication date used instead, please verify"]
-    title = f"{' & '.join(ex.acquirers) or 'Undisclosed party'} / {' & '.join(ex.targets) or 'Undisclosed target'}: {LABELS.get(t, 'transaction')}"
+    tgt = ' & '.join(ex.targets) or 'Undisclosed target'
+    if t in MARKET and not ex.acquirers:   # IPOs and QIPs usually have no single buyer
+        title = f"{tgt}: {LABELS.get(t, 'transaction')}"
+    else:
+        title = f"{' & '.join(ex.acquirers) or 'Undisclosed party'} / {tgt}: {LABELS.get(t, 'transaction')}"
     return {
         "transaction_title": title[:300], "transaction_type": t, "announcement_date": ex.announcement_date or article.get("publication_date"),
         "agreement_date": ex.agreement_date, "completion_date": ex.completion_date, "transaction_status": ex.transaction_status,

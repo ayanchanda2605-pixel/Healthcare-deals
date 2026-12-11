@@ -43,7 +43,7 @@ export function CountUp({ value, format }: { value: number; format?: (n: number)
   return <span ref={ref} className="num">{fmt(seen ? n : 0)}</span>
 }
 
-/** Scroll position in px, throttled with rAF. Used only for the hero parallax. */
+/** Scroll position in px, throttled with rAF. Used for the hero parallax/exit. */
 export function useScrollY() {
   const [y, setY] = useState(0)
   useEffect(() => {
@@ -56,12 +56,24 @@ export function useScrollY() {
   return y
 }
 
+/**
+ * 0 -> 1 over the first `distance` px of scroll. This is what drives the hero's
+ * depth-of-field exit (scale/blur/fade tied to scroll position, not a one-shot
+ * animation) without hijacking the scroll itself - the page still scrolls at
+ * the normal rate, only a few CSS variables change as it does.
+ */
+export function useScrollProgress(distance = 700) {
+  const y = useScrollY()
+  if (reducedMotion()) return 0
+  return Math.min(1, y / distance)
+}
+
 export function Skeleton({ className = '' }: { className?: string }) {
   return <div className={`skeleton ${className}`} aria-hidden="true" />
 }
 export function RowsSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-rule overflow-hidden rounded-sm border border-rule bg-white" role="status" aria-label="Loading">
+    <div className="lift divide-y divide-rule overflow-hidden rounded-sm bg-white" role="status" aria-label="Loading">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center justify-between gap-6 px-4 py-4">
           <div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/3" /></div>
@@ -69,5 +81,24 @@ export function RowsSkeleton({ rows = 6 }: { rows?: number }) {
         </div>
       ))}
     </div>
+  )
+}
+
+/**
+ * Headline that masks each line open from behind an overflow-hidden band,
+ * instead of fading/sliding the whole block up. This is the one deliberately
+ * choreographed entrance on the page - used once, in the hero, not repeated
+ * on every section.
+ */
+export function MaskReveal({ lines, delayStep = 110, startDelay = 0, className = '' }:
+  { lines: string[]; delayStep?: number; startDelay?: number; className?: string }) {
+  return (
+    <>
+      {lines.map((line, i) => (
+        <span key={i} className={`mask-line ${className}`}>
+          <span style={{ ['--d' as any]: `${startDelay + i * delayStep}ms` }}>{line}</span>
+        </span>
+      ))}
+    </>
   )
 }

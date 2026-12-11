@@ -24,7 +24,7 @@ export default function Transactions() {
   return (
     <div>
       <PageHeader title="Transactions" subtitle="Every published deal. Undisclosed values are shown as undisclosed, never as zero." />
-      <div className="sticky top-14 z-10 -mx-4 mb-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
+      <div className="sticky top-14 z-10 -mx-4 mb-4 border-b border-white/10 bg-midnight/95 px-4 py-3 backdrop-blur-sm md:-mx-6 md:px-6">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <input className={inputCls} placeholder="Search deals" aria-label="Search deals" value={f.q} onChange={set('q')} />
           <select className={inputCls} aria-label="Sector" value={f.sector} onChange={set('sector')}>
@@ -56,7 +56,7 @@ export default function Transactions() {
               </select>
               <button className={btnCls} onClick={() => setDir(dir === 'desc' ? 'asc' : 'desc')}>{dir === 'desc' ? 'High to low' : 'Low to high'}</button>
             </div>
-            <p className="text-xs text-muted sm:col-span-2 lg:col-span-4">Value filters compare the number as reported. Rupee crore and US dollar million are not converted, so use them with one currency in mind.</p>
+            <p className="text-xs text-onnavy sm:col-span-2 lg:col-span-4">Value filters compare the number as reported. Rupee crore and US dollar million are not converted, so use them with one currency in mind.</p>
           </div>
         )}
       </div>
@@ -64,7 +64,7 @@ export default function Transactions() {
       {error && <ErrorBox message={error} />}
       {data && (data.data.length ? <TxTable rows={data.data} /> : <Empty message="No deals match these filters. Clear a filter to see more." />)}
       {data && data.total > 0 && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-onnavy">
           <span className="num">{data.total} deals</span>
           <div className="flex items-center gap-2">
             <button disabled={page <= 1} onClick={() => setPage(page - 1)} className={btnCls}>Previous</button>

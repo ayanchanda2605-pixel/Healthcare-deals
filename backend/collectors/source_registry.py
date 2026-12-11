@@ -11,6 +11,8 @@ class Source:
     verified: bool
     kind: str = "news"      # news = general business news, filing = official exchange/regulator notice
     triage: bool = True     # general feeds are screened in one cheap batch call before extraction
+    method: str = "rss"     # rss | sitemap - which collector reads this source
+    sitemap: str = ""       # optional explicit sitemap URL; "" = auto-discover from site/robots.txt
 
 
 def _read(path) -> list[dict]:
@@ -28,6 +30,16 @@ def load_sources(only_verified: bool = True) -> list[Source]:
     out = []
     for s in raw:
         kind = "filing" if s.get("kind") == "filing" else "news"
-        out.append(Source(s["name"], s.get("site", ""), s.get("feed", ""), bool(s.get("verified")), kind,
-                          bool(s.get("triage", kind == "news"))))
-    return [s for s in out if s.feed and (s.verified or not only_verified)]
+        method = s.get("method") if s.get("method") in ("rss", "sitemap") else "rss"
+        out.append(Source(
+            s["name"], s.get("site", ""), s.get("feed", ""), bool(s.get("verified")), kind,
+            bool(s.get("triage", kind == "news")), method, s.get("sitemap", ""),
+        ))
+    # A sitemap-method source has no feed URL by design (it's discovered live from
+    # the site), so the old "must have a feed" gate would silently drop every one.
+    # Keep: verified rss sources with a feed, OR verified sitemap sources with a site.
+    return [
+        s for s in out
+        if (s.verified or not only_verified)
+        and ((s.method == "rss" and s.feed) or (s.method == "sitemap" and s.site))
+    ]

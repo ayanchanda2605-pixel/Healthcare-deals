@@ -1,4 +1,4 @@
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useInView } from './motion'
 
 const AXIS = { fontSize: 12, fill: '#5e6b7e' }
@@ -10,8 +10,8 @@ function Gate({ height, children }: { height: number; children: React.ReactNode 
   return <div ref={ref} style={{ height }}>{seen ? children : null}</div>
 }
 
-export function SimpleBar({ data, xKey, yKey = 'deals', height = 240, horizontal = false }:
-  { data: Record<string, any>[]; xKey: string; yKey?: string; height?: number; horizontal?: boolean }) {
+export function SimpleBar({ data, xKey, yKey = 'deals', height = 240, horizontal = false, colorFor }:
+  { data: Record<string, any>[]; xKey: string; yKey?: string; height?: number; horizontal?: boolean; colorFor?: (row: Record<string, any>) => string }) {
   return (
     <Gate height={height}>
       <ResponsiveContainer width="100%" height="100%">
@@ -29,7 +29,9 @@ export function SimpleBar({ data, xKey, yKey = 'deals', height = 240, horizontal
             </>
           )}
           <Tooltip cursor={{ fill: '#e0eff1' }} contentStyle={TIP} />
-          <Bar dataKey={yKey} fill="#1d6f7a" radius={horizontal ? [0, 2, 2, 0] : [2, 2, 0, 0]} maxBarSize={26} animationDuration={900} animationEasing="ease-out" />
+          <Bar dataKey={yKey} fill="#1d6f7a" radius={horizontal ? [0, 2, 2, 0] : [2, 2, 0, 0]} maxBarSize={26} animationDuration={900} animationEasing="ease-out">
+            {colorFor && data.map((row, i) => <Cell key={i} fill={colorFor(row)} />)}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </Gate>

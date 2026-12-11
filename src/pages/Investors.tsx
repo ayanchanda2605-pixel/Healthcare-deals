@@ -11,7 +11,7 @@ export default function Investors() {
       <PageHeader title="Buyers and investors" subtitle="Ranked by the number of deals they appear in here. Only deals in this database are counted, so this is not a market league table." />
       {loading && !data && <Loading />}{error && <ErrorBox message={error} />}
       {data && (data.data.length === 0 ? <Empty message="No investors yet." /> : (
-        <div className="overflow-hidden rounded-sm border border-rule bg-white">
+        <div className="lift overflow-hidden rounded-sm bg-white text-ink">
           <div className="hidden grid-cols-[40px_1fr_160px_70px_110px] gap-4 border-b border-rule bg-paper px-4 py-2 text-xs font-medium text-muted md:grid">
             <div>#</div><div>Name</div><div>Type</div><div className="text-right">Deals</div><div className="text-right">Latest</div>
           </div>

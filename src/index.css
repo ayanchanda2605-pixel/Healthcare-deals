@@ -1,14 +1,17 @@
 @import "tailwindcss";
+@import "@fontsource-variable/fraunces";
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 
 @theme {
   /* midnight navy family */
-  --color-midnight: #0a1730;
-  --color-midnight-2: #112245;
-  --color-midnight-3: #1b2f59;
+  --color-midnight: #0a1322;
+  --color-midnight-2: #0f1e37;
+  --color-midnight-3: #1a2c4a;
   --color-onnavy: #c9d3e6;
   /* light surfaces */
   --color-paper: #f6f8fb;
@@ -17,41 +20,80 @@
   /* text */
   --color-ink: #1b2330;
   --color-muted: #5e6b7e;
-  /* restrained teal accent (two tones: for light and for navy backgrounds) */
+  /* restrained teal accent: structural / brand */
   --color-teal: #1d6f7a;
   --color-teal-deep: #14535c;
   --color-teal-soft: #e0eff1;
   --color-teal-glow: #5fb8c4;
+  /* restrained gold accent: reserved strictly for disclosed money figures */
+  --color-gold: #a8752c;
+  --color-gold-deep: #7d5920;
+  --color-gold-soft: #f6ead3;
+  --color-gold-glow: #d9ad66;
   /* states */
   --color-amber: #8a5a06;
   --color-amber-soft: #fbf0d8;
   --color-danger: #b3261e;
   --color-danger-soft: #fbe9e7;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Instrument Sans Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 html { scroll-behavior: smooth; }
-body { @apply bg-paper text-ink antialiased; font-family: var(--font-sans); font-size: 15px; line-height: 1.55; }
-h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em; }
+/* The canvas is navy by default site-wide now. White is kept deliberately - only
+   for panels that hold dense, scan-heavy data (tables, forms, filters) - rather
+   than for page background. */
+body { @apply bg-midnight text-onnavy antialiased; font-family: var(--font-sans); font-size: 15px; line-height: 1.55; }
+/* A white panel sitting on the dark canvas gets lift from shadow, not a border -
+   a border-coloured line tuned for a pale page would just read as a faint halo
+   against navy. */
+.lift { box-shadow: 0 22px 48px -26px rgba(2, 8, 20, .65); }
+h1, h2, h3, .display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.01em; }
 .num { font-variant-numeric: tabular-nums lining-nums; }
+.num-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; }
+/* Money is the one figure on the page that gets its own colour - never decorative, always a disclosed value. */
+.money { color: var(--color-gold-deep); }
+.money-on-dark { color: var(--color-gold-glow); }
 :focus-visible { outline: 2px solid var(--color-teal-glow); outline-offset: 2px; border-radius: 3px; }
 
+/* Faint material grain on dark sections only - gives the navy surface some depth instead of reading as a flat SaaS panel. */
+.grain { position: relative; }
+.grain::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: overlay;
+  background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 3px 3px;
+}
+
 /* ---- scroll reveal: content eases in once as it enters the viewport ---- */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
 .reveal.in { opacity: 1; transform: none; }
 
 /* ---- route change ---- */
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .page-in { animation: page-in .35s cubic-bezier(.2,.7,.2,1) 1; }
 
-/* ---- hero network draws once, then only drifts with scroll ---- */
+/* ---- hero headline: each line masks open, rather than fading up ---- */
+.mask-line { overflow: hidden; display: block; white-space: nowrap; }
+.mask-line > span { display: block; transform: translateY(105%); animation: mask-open .9s cubic-bezier(.16,.9,.2,1) forwards; animation-delay: var(--d, 0ms); }
+@keyframes mask-open { to { transform: translateY(0); } }
+
+/* ---- hero network: draws in once, then breathes gently forever (a live system, not a one-shot animation) ---- */
 @keyframes draw { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
-.net-line { stroke-dasharray: var(--len, 400); animation: draw 2.4s cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, 0s); }
+.net-line { stroke-dasharray: var(--len, 400); animation: draw 2.2s cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, 0s); }
 @keyframes node-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
-.net-node { transform-box: fill-box; transform-origin: center; opacity: 0; animation: node-in .8s ease-out forwards; animation-delay: var(--d, 0s); }
-@keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
-.hero-rise { opacity: 0; animation: rise 1s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
+.net-node { transform-box: fill-box; transform-origin: center; opacity: 0; animation: node-in .7s ease-out forwards, breathe var(--bd, 5s) ease-in-out var(--bdelay, 0s) infinite; animation-fill-mode: forwards, both; }
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+.hero-rise { opacity: 0; animation: rise .9s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
+
+/* ---- scroll-linked hero exit: driven from JS scroll progress via inline style vars, not a scroll-jack ---- */
+.hero-exit { transform: scale(var(--hs, 1)) translateY(var(--hy, 0px)); opacity: var(--ho, 1); filter: blur(var(--hb, 0px)); willChange: transform, opacity, filter; }
+
+/* ---- horizontal snap rail (sectors) ---- */
+.rail { display: flex; gap: 1px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail > * { scroll-snap-align: start; }
 
 /* ---- skeletons ---- */
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -72,5 +114,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
   .reveal { opacity: 1; transform: none; transition: none; }
   .page-in, .hero-rise, .net-node, .live-dot, .fresh, .skeleton { animation: none; opacity: 1; }
   .net-line { animation: none; stroke-dasharray: none; }
+  .mask-line > span { animation: none; transform: none; }
   .menu { transition: none; }
+  .hero-exit { transform: none !important; filter: none !important; opacity: 1 !important; }
 }

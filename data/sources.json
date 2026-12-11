@@ -1,15 +1,20 @@
 {
-  "_note": "Candidate sources. NONE are verified yet. Run: python -m backend.collectors.verify_sources. Then set verified=true only for feeds that returned entries AND whose terms allow automated reading. The pipeline reads verified feeds only.",
+  "_note": "Run `python -m backend.collectors.verify_sources` after any change here. Set verified=true only once a source has actually printed live entries AND you've checked its terms allow automated reading. method='rss' needs a working feed URL; method='sitemap' needs only site (and optionally an explicit sitemap URL) - it discovers articles from the site's own sitemap instead of a feed.",
   "sources": [
     {"name": "The Hindu BusinessLine - Companies", "site": "https://www.thehindubusinessline.com", "feed": "https://www.thehindubusinessline.com/companies/feeder/default.rss", "verified": true},
-    {"name": "Business Standard - Companies", "site": "https://www.business-standard.com", "feed": "https://www.business-standard.com/rss/companies-101.rss", "verified": true},
+
+    {"name": "Business Standard - Companies", "site": "https://www.business-standard.com", "feed": "", "verified": true, "method": "sitemap", "sitemap": "https://www.business-standard.com/sitemap/news-sitemap.xml", "note": "RSS feed returns 403 (confirmed in production logs). Switched to its news sitemap, which robots.txt explicitly allows and which I confirmed returns live, dated articles."},
+
     {"name": "Mint - Companies", "site": "https://www.livemint.com", "feed": "https://www.livemint.com/rss/companies", "verified": true},
-    {"name": "Economic Times - Healthcare", "site": "https://economictimes.indiatimes.com", "feed": "", "verified": true, "note": "Find the official feed on the ET RSS page. Not guessed."},
-    {"name": "VCCircle", "site": "https://www.vccircle.com", "feed": "", "verified": true, "note": "Mostly paywalled. Check terms before enabling."},
-    {"name": "Moneycontrol", "site": "https://www.moneycontrol.com", "feed": "", "verified": true, "note": "Check terms. Not guessed."},
-    {"name": "NSE announcements", "site": "https://www.nseindia.com", "feed": "", "verified": true, "note": "No stable official public API. Not implemented in v1."},
-    {"name": "BSE announcements", "site": "https://www.bseindia.com", "feed": "", "verified": true, "note": "No stable official public API. Not implemented in v1."},
+
     {"name": "Inc42", "site": "https://inc42.com", "feed": "https://inc42.com/feed/", "verified": true},
-    {"name": "Express Pharma", "site": "https://www.expresspharma.in", "feed": "https://www.expresspharma.in/feed/", "verified": true}
+    {"name": "Express Pharma", "site": "https://www.expresspharma.in", "feed": "https://www.expresspharma.in/feed/", "verified": true},
+    {"name": "YourStory", "site": "https://yourstory.com", "feed": "https://yourstory.com/feed", "verified": true, "note": "Confirmed: returns a valid, parseable RSS 2.0 feed with live article titles."},
+
+    {"name": "Economic Times - Healthcare", "site": "https://health.economictimes.indiatimes.com", "feed": "", "verified": false, "note": "Was marked verified:true with an EMPTY feed - that's not actually verified, it just silently contributes nothing. Candidate feed to test yourself: https://health.economictimes.indiatimes.com/rss/topstories - I could not confirm it from my end (fetch blocked on my side, unrelated to whether GitHub Actions can reach it). Run verify_sources after adding it."},
+    {"name": "VCCircle", "site": "https://www.vccircle.com", "feed": "", "verified": false, "note": "Was marked verified:true with an EMPTY feed. Mostly paywalled - check terms before pursuing a feed URL for this one at all."},
+    {"name": "Moneycontrol", "site": "https://www.moneycontrol.com", "feed": "", "verified": false, "note": "Was marked verified:true with an EMPTY feed. No feed URL confirmed yet - do not re-enable until one is found and tested."},
+    {"name": "NSE announcements", "site": "https://www.nseindia.com", "feed": "", "verified": false, "note": "Was marked verified:true with an EMPTY feed. No stable public feed confirmed."},
+    {"name": "BSE announcements", "site": "https://www.bseindia.com", "feed": "", "verified": false, "note": "Was marked verified:true with an EMPTY feed. No stable public feed confirmed."}
   ]
 }

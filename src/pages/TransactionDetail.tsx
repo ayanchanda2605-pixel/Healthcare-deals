@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { Card, ErrorBox, Loading, TrustBadge } from '../components/ui'
+import { Card, ErrorBox, Loading, SectorTag, TrustBadge } from '../components/ui'
 import { BASIS_LABELS, TRUST, TYPE_LABELS, formatDate, formatValue, useApi } from '../services/api'
 
 interface Detail {
@@ -8,8 +8,8 @@ interface Detail {
   sources: { headline: string; publisher: string; canonical_url: string; publication_date: string | null; source_role: string }[]
 }
 
-function Row({ k, v }: { k: string; v: React.ReactNode }) {
-  return <div className="flex justify-between gap-4 border-b border-rule py-2 text-sm last:border-0"><dt className="text-muted">{k}</dt><dd className="num text-right font-medium text-ink">{v}</dd></div>
+function Row({ k, v, money = false }: { k: string; v: React.ReactNode; money?: boolean }) {
+  return <div className="flex justify-between gap-4 border-b border-rule py-2 text-sm last:border-0"><dt className="text-muted">{k}</dt><dd className={`text-right font-medium ${money ? 'num-mono money' : 'num text-ink'}`}>{v}</dd></div>
 }
 
 export default function TransactionDetail() {
@@ -32,30 +32,30 @@ export default function TransactionDetail() {
 
   return (
     <div>
-      <Link to="/transactions" className="text-sm text-teal-deep hover:underline">All deals</Link>
-      <header className="mb-8 mt-4 max-w-4xl border-b border-rule pb-8">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+      <Link to="/transactions" className="text-sm text-teal-glow hover:underline">All deals</Link>
+      <header className="mb-8 mt-4 max-w-4xl border-b border-white/15 pb-8">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-onnavy">
           <span>{TYPE_LABELS[t.transaction_type] ?? t.transaction_type}</span>
-          {t.primary_sector && <span>· {t.primary_sector}</span>}
+          {t.primary_sector && <span>· <SectorTag sector={t.primary_sector} /></span>}
           <span>· <span className="num">{formatDate(t.announcement_date)}</span></span>
         </div>
-        <h1 className="display text-3xl font-semibold leading-[1.1] text-midnight md:text-5xl">{t.transaction_title}</h1>
+        <h1 className="display text-3xl font-semibold leading-[1.1] text-white md:text-5xl">{t.transaction_title}</h1>
       </header>
 
-      <dl className="mb-6 grid gap-px overflow-hidden rounded-sm border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4">
-        {[['Deal value', formatValue(t.transaction_value, t.original_currency, t.value_unit), t.transaction_value == null],
-          ['Stake', t.stake_percentage != null ? `${t.stake_percentage}%` : 'Undisclosed', t.stake_percentage == null],
-          ['Status', t.transaction_status === 'unknown' ? 'Not stated' : String(t.transaction_status).replace(/^./, (c: string) => c.toUpperCase()), false],
-          ['Announced', formatDate(t.announcement_date), false]].map(([k, v, muted]) => (
-          <div key={String(k)} className="bg-white px-5 py-4">
-            <dt className="text-xs text-muted">{k}</dt>
-            <dd className={`num display mt-1 text-2xl font-semibold ${muted ? 'text-muted' : 'text-midnight'}`}>{v}</dd>
+      <dl className="mb-6 grid gap-px overflow-hidden rounded-sm bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+        {[['Deal value', formatValue(t.transaction_value, t.original_currency, t.value_unit), t.transaction_value == null, true],
+          ['Stake', t.stake_percentage != null ? `${t.stake_percentage}%` : 'Undisclosed', t.stake_percentage == null, false],
+          ['Status', t.transaction_status === 'unknown' ? 'Not stated' : String(t.transaction_status).replace(/^./, (c: string) => c.toUpperCase()), false, false],
+          ['Announced', formatDate(t.announcement_date), false, false]].map(([k, v, muted, money]) => (
+          <div key={String(k)} className="bg-midnight-2 px-5 py-4">
+            <dt className="text-xs text-onnavy">{k}</dt>
+            <dd className={`num-mono display mt-1 text-2xl font-semibold ${muted ? 'text-onnavy/60' : money ? 'money-on-dark' : 'text-white'}`}>{v}</dd>
           </div>
         ))}
       </dl>
-      <div className={`mb-6 flex flex-wrap items-center gap-3 rounded-sm border px-4 py-3 text-sm ${trust.tone === 'watch' ? 'border-amber/30 bg-amber-soft' : 'border-rule bg-white'}`}>
+      <div className={`mb-6 flex flex-wrap items-center gap-3 rounded-sm border px-4 py-3 text-sm ${trust.tone === 'watch' ? 'border-amber/30 bg-amber-soft' : 'border-white/15 bg-midnight-2'}`}>
         <TrustBadge level={t.trust_level} full />
-        <span className="text-muted">{trust.text}</span>
+        <span className={trust.tone === 'watch' ? 'text-amber' : 'text-onnavy'}>{trust.text}</span>
       </div>
       {caution.length > 0 && (
         <ul className="mb-6 space-y-1 rounded-sm border border-amber/30 bg-amber-soft px-4 py-3 text-sm text-amber">
@@ -69,7 +69,7 @@ export default function TransactionDetail() {
             <Row k="Buyer or investor" v={<PartyList list={buyers} />} />
             <Row k="Target" v={<PartyList list={targets} />} />
             {sellers.length > 0 && <Row k="Seller" v={<PartyList list={sellers} />} />}
-            <Row k="Deal value" v={formatValue(t.transaction_value, t.original_currency, t.value_unit)} />
+            <Row k="Deal value" v={formatValue(t.transaction_value, t.original_currency, t.value_unit)} money={t.transaction_value != null} />
             <Row k="Value basis" v={BASIS_LABELS[t.value_basis] ?? t.value_basis} />
             <Row k="Stake" v={t.stake_percentage != null ? `${t.stake_percentage}%` : 'Undisclosed'} />
             <Row k="Status" v={<span className="capitalize">{t.transaction_status}</span>} />

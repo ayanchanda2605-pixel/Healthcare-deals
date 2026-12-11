@@ -1,0 +1,45 @@
+{
+  "_comment": "Entity watchlist for search-engine discovery (Bing News). Built from the user's master source directory (Dec 2026). Each entry is queried on a rotating schedule, not every run, to stay within polite rate limits. Add/remove names freely; the pipeline only uses 'name'.",
+  "hospitals": [
+    "Apollo Hospitals", "Fortis Healthcare", "Max Healthcare", "Manipal Hospitals",
+    "Aster DM Healthcare", "Narayana Health", "Medanta", "KIMS Hospitals",
+    "Rainbow Children's Medicare", "Jupiter Life Line Hospitals", "Shalby",
+    "HCG Oncology", "Yatharth Hospitals"
+  ],
+  "diagnostics": [
+    "Dr Lal PathLabs", "Metropolis Healthcare", "Thyrocare", "Vijaya Diagnostic",
+    "Neuberg Diagnostics", "Redcliffe Labs", "MedGenome"
+  ],
+  "pharma_biotech": [
+    "Sun Pharmaceutical", "Dr Reddy's Laboratories", "Cipla", "Lupin",
+    "Zydus Lifesciences", "Torrent Pharmaceuticals", "Mankind Pharma",
+    "Aurobindo Pharma", "Biocon", "Glenmark Pharmaceuticals", "Alkem Laboratories",
+    "Piramal Pharma", "Divi's Laboratories", "Syngene International",
+    "Gland Pharma", "Sai Life Sciences", "Concord Biotech", "Anthem Biosciences",
+    "Cohance Lifesciences"
+  ],
+  "medical_devices": [
+    "Poly Medicure", "Meril Life Sciences", "Healthium Medtech",
+    "Trivitron Healthcare", "Transasia Bio-Medicals", "Appasamy Associates",
+    "Sahajanand Medical Technologies"
+  ],
+  "healthtech": [
+    "Practo", "PharmEasy", "Tata 1mg", "Innovaccer", "MediBuddy", "HealthifyMe",
+    "Eka Care", "Dozee", "Qure.ai"
+  ],
+  "investors": [
+    "KKR", "Blackstone", "Carlyle Group", "TPG Capital", "Bain Capital",
+    "Advent International", "EQT", "Apax Partners", "CVC Capital Partners",
+    "Permira", "Warburg Pincus", "General Atlantic", "Temasek", "GIC",
+    "Mubadala", "Baring Private Equity Asia", "TA Associates", "Quadria Capital",
+    "Novo Holdings", "LeapFrog Investments", "Creador", "ChrysCapital",
+    "True North", "Multiples Equity", "Samara Capital", "InvAscent",
+    "Kotak Alternate Asset Managers", "ICICI Venture", "360 ONE Asset Management",
+    "Somerset Indus Capital", "CX Partners", "Convergent Finance",
+    "Eight Roads Ventures", "HealthQuad", "Lightrock", "Aavishkaar",
+    "Accel India", "Peak XV Partners", "Blume Ventures", "Elevation Capital",
+    "Z47", "3one4 Capital", "Stellaris Venture Partners", "Chiratae Ventures",
+    "Nexus Venture Partners", "Kalaari Capital", "Fireside Ventures",
+    "Omnivore VC", "Endiya Partners", "Speciale Invest", "Orios Venture Partners"
+  ]
+}

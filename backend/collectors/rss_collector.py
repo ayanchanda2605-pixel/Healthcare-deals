@@ -12,6 +12,7 @@ import requests
 
 from backend.config import HTTP_TIMEOUT, MAX_RETRIES, USER_AGENT
 from backend.collectors.source_registry import Source
+from backend.collectors import health
 
 log = logging.getLogger("collector")
 TRACKING = re.compile(r"^(utm_|fbclid|gclid|ref$|ref_src|cmp|source$)")
@@ -84,9 +85,13 @@ def parse_feed(content: bytes, source: Source) -> list[dict]:
 def collect(source: Source) -> list[dict]:
     content = fetch_feed(source.feed)
     if content is None:
+        health.record_failure(source.name, method="rss", error="fetch failed, blocked, or gone")
         return []
     try:
-        return parse_feed(content, source)
+        articles = parse_feed(content, source)
     except Exception as e:  # malformed feed
         log.warning("could not parse %s: %s", source.name, e)
+        health.record_failure(source.name, method="rss", error=f"parse error: {e}")
         return []
+    health.record_success(source.name, method="rss", articles_found=len(articles), new_articles=len(articles))
+    return articles
