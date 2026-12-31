@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from backend import config, pipeline
-from backend.collectors import rss_collector
+from backend.collectors import health, rss_collector
 from backend.collectors.rss_collector import normalise_url
 from backend.collectors.source_registry import Source
 from backend.csv_import import load_rows
@@ -154,7 +154,11 @@ def test_headline_only_caps_confidence_and_may_not_queue():
 
 
 # ---- 16: inaccessible source -----------------------------------------------------------
-def test_inaccessible_source_returns_empty(monkeypatch):
+def test_inaccessible_source_returns_empty(monkeypatch, tmp_path):
+    # Keep this off the real, git-tracked data/source_health.json: rss_collector.collect()
+    # records a failure for "Dead" through health.record_failure, and writing that into the
+    # committed file would make it grow by one "consecutive_failures" every time the suite runs.
+    monkeypatch.setattr(health, "HEALTH_FILE", tmp_path / "source_health.json")
     monkeypatch.setattr(rss_collector, "fetch_feed", lambda url: None)
     assert rss_collector.collect(Source("Dead", "https://dead.test", "https://dead.test/rss", True)) == []
 

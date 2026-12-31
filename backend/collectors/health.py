@@ -32,14 +32,19 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _load(path: Path = HEALTH_FILE) -> dict[str, Any]:
+def _load(path: Path | None = None) -> dict[str, Any]:
+    # path defaults to None, not HEALTH_FILE, so a test (or caller) that monkeypatches
+    # health.HEALTH_FILE after import still takes effect -- a default bound at def time
+    # would freeze the original path forever, regardless of later patching.
+    path = path or HEALTH_FILE
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
 
-def _save(data: dict[str, Any], path: Path = HEALTH_FILE) -> None:
+def _save(data: dict[str, Any], path: Path | None = None) -> None:
+    path = path or HEALTH_FILE
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
@@ -54,7 +59,7 @@ def record_success(
     method: str,
     articles_found: int,
     new_articles: int,
-    path: Path = HEALTH_FILE,
+    path: Path | None = None,
 ) -> None:
     data = _load(path)
     entry = data.get(source_name, {})
@@ -78,7 +83,7 @@ def record_failure(
     *,
     method: str,
     error: str,
-    path: Path = HEALTH_FILE,
+    path: Path | None = None,
 ) -> None:
     data = _load(path)
     entry = data.get(source_name, {})
@@ -108,7 +113,7 @@ def status_of(entry: dict[str, Any]) -> str:
     return "unknown"
 
 
-def summary(path: Path = HEALTH_FILE) -> list[dict[str, Any]]:
+def summary(path: Path | None = None) -> list[dict[str, Any]]:
     """Return a list of {name, status, ...entry} for every tracked source,
     suitable for surfacing on an admin/methodology page."""
     data = _load(path)

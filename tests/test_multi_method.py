@@ -83,7 +83,9 @@ def test_sitemap_index_returns_children_not_entries():
                          "https://example.com/sitemap-static-pages.xml"]
 
 
-def test_sitemap_collect_applies_keyword_gate(monkeypatch):
+def test_sitemap_collect_applies_keyword_gate(monkeypatch, tmp_path):
+    monkeypatch.setattr(health, "HEALTH_FILE", tmp_path / "source_health.json")
+
     def fake_get(url):
         if "robots.txt" in url:
             return None  # force fallback to guessed sitemap URLs
@@ -104,7 +106,11 @@ def test_sitemap_collect_applies_keyword_gate(monkeypatch):
     assert h["Example News"]["consecutive_failures"] == 0
 
 
-def test_sitemap_collect_records_failure_when_nothing_reachable(monkeypatch):
+def test_sitemap_collect_records_failure_when_nothing_reachable(monkeypatch, tmp_path):
+    # Use an isolated health file: health.py writes to a real, git-tracked path by default,
+    # and reusing it here would make this test's result depend on however many times it has
+    # run before (consecutive_failures accumulates across runs on the same file).
+    monkeypatch.setattr(health, "HEALTH_FILE", tmp_path / "source_health.json")
     monkeypatch.setattr(sm, "_get", lambda url: None)
     source = Source(name="Dead Source", site="https://dead.example.com", feed="", verified=True, method="sitemap")
     articles = sm.collect(source)
@@ -132,6 +138,7 @@ def test_bing_collect_rotates_watchlist_cursor(monkeypatch, tmp_path):
     cursor_file = tmp_path / "cursor.json"
     monkeypatch.setattr(bc, "WATCHLIST_FILE", wl_file)
     monkeypatch.setattr(bc, "CURSOR_FILE", cursor_file)
+    monkeypatch.setattr(health, "HEALTH_FILE", tmp_path / "source_health.json")
 
     calls = []
 
