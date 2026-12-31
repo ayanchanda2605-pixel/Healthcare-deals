@@ -39,3 +39,13 @@ class IngestClient:
     def send(self, articles: list[dict], transactions: list[dict], state: dict | None = None) -> dict:
         return self._request("POST", self.import_url, json={"articles": articles, "transactions": transactions,
                                                              "ingestion_state": state or {}})
+
+    def get_enrichment_targets(self, limit: int = 15) -> list[dict]:
+        base = self.import_url.rsplit("/", 2)[0]  # .../internal/import -> .../internal
+        r = self._request("GET", f"{base}/enrich?limit={limit}")
+        return r.get("data", [])
+
+    def send_entity_description(self, entity_id: int, description: str) -> bool:
+        base = self.import_url.rsplit("/", 2)[0]
+        r = self._request("POST", f"{base}/enrich", json={"entity_id": entity_id, "description": description})
+        return bool(r.get("updated"))

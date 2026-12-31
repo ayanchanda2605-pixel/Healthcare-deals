@@ -9,7 +9,7 @@ import { SECTORS, TxRow, TYPE_LABELS, formatDate, sectorColor, timeAgo, useApi, 
 
 interface Group { original_currency: string | null; value_unit: string | null; value_basis: string; deals: number; total: number }
 interface Analytics {
-  totals: { total: number; with_value: number; pe_vc: number; investors?: number; companies?: number; last_update: string | null }
+  totals: { total: number; with_value: number; pe_vc: number; investors?: number; companies?: number; last_update: string | null; earliest_date?: string | null; latest_date?: string | null }
   monthly: { month: string; deals: number }[]
   sectors: { sector: string; deals: number }[]
   types: { transaction_type: string; deals: number }[]
@@ -85,6 +85,9 @@ export default function Home() {
       <section id="market" className="scroll-mt-14 bg-midnight">
         <div className="mx-auto max-w-7xl px-4 py-20 md:px-6 md:py-28">
           <Reveal><h2 className="display max-w-2xl text-3xl font-medium leading-tight text-white md:text-5xl">The market so far, from published deals only.</h2></Reveal>
+          {t?.earliest_date && (
+            <Reveal delay={60}><p className="mt-3 text-sm text-onnavy">Covering deals announced {formatDate(t.earliest_date)} to {t.latest_date ? formatDate(t.latest_date) : 'present'}.</p></Reveal>
+          )}
           {a.error && <div className="mt-8"><ErrorBox message={a.error} /></div>}
           <dl className="mt-12 grid gap-px overflow-hidden rounded-sm bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
             {[
