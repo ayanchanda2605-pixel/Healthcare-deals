@@ -10,6 +10,7 @@ Run:  python -m backend.enrich_companies            (live)
 """
 import argparse
 import logging
+import os
 import sys
 
 import requests
@@ -19,8 +20,13 @@ from backend.database.ingest_client import IngestClient
 
 log = logging.getLogger("enrich_companies")
 
-ENRICH_MAX_PER_RUN = int(__import__("os").getenv("ENRICH_MAX_PER_RUN", "12"))
+ENRICH_MAX_PER_RUN = int(os.getenv("ENRICH_MAX_PER_RUN", "12"))
 NO_OVERVIEW = "NO_OVERVIEW"
+
+# Deliberately its own key, separate from the main pipeline's GEMINI_API_KEY: the main pipeline runs
+# hourly and can burn through a shared free-tier daily quota well before this job gets a turn. Falls
+# back to the shared key only if no dedicated one is configured, so this still works before that's set up.
+ENRICH_GEMINI_API_KEY = os.getenv("ENRICH_GEMINI_API_KEY") or config.GEMINI_API_KEY
 
 PROMPT = """Using web search, find a short factual overview of the Indian healthcare company below. You MUST use
 the search tool before answering; do not rely on anything you already know.
@@ -38,15 +44,15 @@ Reply with the overview sentence(s) only, or the sentinel. Nothing else."""
 
 
 def _gemini_grounded(prompt: str) -> str:
-    if not config.GEMINI_API_KEY or not config.GEMINI_MODEL:
-        raise RuntimeError("GEMINI_API_KEY and GEMINI_MODEL must be set")
+    if not ENRICH_GEMINI_API_KEY or not config.GEMINI_MODEL:
+        raise RuntimeError("ENRICH_GEMINI_API_KEY (or GEMINI_API_KEY) and GEMINI_MODEL must be set")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "tools": [{"google_search": {}}],
         "generationConfig": {"temperature": 0.1},
     }
-    r = requests.post(url, json=body, headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=45)
+    r = requests.post(url, json=body, headers={"x-goog-api-key": ENRICH_GEMINI_API_KEY}, timeout=45)
     if r.status_code == 429:
         raise RuntimeError("Gemini rate or daily limit reached")
     if r.status_code >= 400:

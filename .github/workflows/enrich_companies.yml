@@ -1,7 +1,7 @@
 name: Enrich company profiles
 # Writes a short AI-generated overview for companies that have a published deal but no profile blurb yet.
-# Runs far less often than the deal pipeline: it is a nice-to-have, not time-sensitive, and uses the same
-# free Gemini quota the hourly pipeline depends on.
+# Runs far less often than the deal pipeline: it is a nice-to-have, not time-sensitive. Uses its OWN Gemini
+# key (ENRICH_GEMINI_API_KEY) so it never competes with the hourly pipeline's shared daily quota.
 on:
   schedule:
     - cron: "30 4 * * 1"   # Mondays, 04:30 UTC
@@ -24,7 +24,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Run enrichment
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ENRICH_GEMINI_API_KEY: ${{ secrets.ENRICH_GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
           INGEST_URL: ${{ vars.INGEST_URL }}
