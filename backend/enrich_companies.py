@@ -12,6 +12,7 @@ import argparse
 import logging
 import os
 import sys
+import time
 
 import requests
 
@@ -54,7 +55,10 @@ def _gemini_grounded(prompt: str) -> str:
     }
     r = requests.post(url, json=body, headers={"x-goog-api-key": ENRICH_GEMINI_API_KEY}, timeout=45)
     if r.status_code == 429:
-        raise RuntimeError("Gemini rate or daily limit reached")
+        # Surface Google's own message instead of guessing: a 429 here can mean a per-day quota,
+        # a per-minute rate limit, or (for grounded requests specifically) a free-tier restriction
+        # that needs a billing account attached -- each needs a different fix, so show which it is.
+        raise RuntimeError(f"Gemini 429: {r.text[:500]}")
     if r.status_code >= 400:
         raise RuntimeError(f"Gemini HTTP {r.status_code}: {r.text[:300]}")
     try:
@@ -68,8 +72,11 @@ def run(dry_run: bool = False, client: IngestClient | None = None, call_fn=None)
     client = client or IngestClient()
     call_fn = call_fn or _gemini_grounded
 
+    delay = float(os.getenv("ENRICH_CALL_DELAY_SECONDS", "6"))
     targets = client.get_enrichment_targets(limit=ENRICH_MAX_PER_RUN)
-    for e in targets:
+    for i, e in enumerate(targets):
+        if i > 0:
+            time.sleep(delay)  # stay under the grounded-search free tier's per-minute limit
         stats["checked"] += 1
         prompt = PROMPT.format(
             name=e["entity_name"], sector=e.get("primary_sector") or "not stated",
