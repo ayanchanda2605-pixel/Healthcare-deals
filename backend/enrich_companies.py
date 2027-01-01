@@ -97,7 +97,16 @@ def _build_overview(entity: dict, search_fn=None, summarise_fn=None) -> str | No
     text = summarise_fn(prompt)
     if not text or NO_OVERVIEW in text or len(text) < 20:
         return None
-    return text.strip().strip('"')[:600]
+    description = text.strip().strip('"')[:600]
+
+    # Guard against the summary being about the wrong thing entirely: search results for an ambiguous or
+    # code-like name (e.g. a drug candidate code that was mis-tracked as a company) can come back full of
+    # text about a DIFFERENT, related company instead. If the entity's own name doesn't appear anywhere in
+    # the summary, don't trust it -- same "never fabricate" rule, just catching a subtler failure mode.
+    name_token = name.split()[0].strip(",.-").lower()
+    if len(name_token) >= 3 and name_token not in description.lower():
+        return None
+    return description
 
 
 def run(dry_run: bool = False, client: IngestClient | None = None, build_fn=None) -> dict:
