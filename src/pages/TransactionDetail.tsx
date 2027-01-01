@@ -4,7 +4,7 @@ import { BASIS_LABELS, TRUST, TYPE_LABELS, formatDate, formatValue, useApi } fro
 
 interface Detail {
   transaction: Record<string, any>
-  parties: { entity_name: string; slug: string; party_role: string; stake_percentage: number | null }[]
+  parties: { entity_name: string; slug: string; party_role: string; stake_percentage: number | null; description: string | null }[]
   sources: { headline: string; publisher: string; canonical_url: string; publication_date: string | null; source_role: string }[]
 }
 
@@ -29,6 +29,17 @@ export default function TransactionDetail() {
   const PartyList = ({ list }: { list: Detail['parties'] }) => list.length
     ? <>{list.map((p, i) => <span key={i}>{i > 0 && ', '}<Link className="font-medium text-teal-deep hover:underline" to={`/companies/${p.slug}`}>{p.entity_name}</Link></span>)}</>
     : <span className="text-muted">Not named</span>
+
+  // One entry per company involved, labelled by its role in this deal, with a profile blurb inline where
+  // one exists -- so the reader doesn't have to leave the deal page to find out who a party is.
+  const roleLabel = (r: string) => (['acquirer', 'investor', 'jv_partner'].includes(r) ? 'Buyer or investor'
+    : ['target', 'issuer'].includes(r) ? 'Target' : 'Seller')
+  const seen = new Set<string>()
+  const companiesInvolved = data.parties.filter(p => {
+    if (seen.has(p.slug)) return false
+    seen.add(p.slug)
+    return !!p.description
+  })
 
   return (
     <div>
@@ -85,6 +96,21 @@ export default function TransactionDetail() {
             <p className="text-[15px] leading-relaxed">{t.transaction_summary ?? 'No summary available.'}</p>
             {t.strategic_rationale && <p className="mt-3 text-sm text-muted"><span className="font-medium text-ink">Reason given: </span>{t.strategic_rationale}</p>}
           </Card>
+          {companiesInvolved.length > 0 && (
+            <Card title="Companies involved">
+              <div className="space-y-4">
+                {companiesInvolved.map(p => (
+                  <div key={p.slug} className="border-b border-rule pb-4 text-sm last:border-0 last:pb-0">
+                    <div className="mb-1 flex flex-wrap items-baseline gap-2">
+                      <Link className="font-medium text-teal-deep hover:underline" to={`/companies/${p.slug}`}>{p.entity_name}</Link>
+                      <span className="text-xs uppercase tracking-wide text-muted">{roleLabel(p.party_role)}</span>
+                    </div>
+                    <p className="leading-relaxed text-muted">{p.description}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
           <Card title="Sources">
             <ul className="space-y-3 text-sm">
               {data.sources.map((s, i) => (

@@ -14,7 +14,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
     ).bind(id).first()
     if (!t) return fail('Not found', 404)
     const parties = await env.DB.prepare(
-      `SELECT e.entity_name, e.slug, e.entity_type, tp.party_role, tp.stake_percentage, tp.investment_amount
+      `SELECT e.entity_name, e.slug, e.entity_type, e.description, tp.party_role, tp.stake_percentage, tp.investment_amount
        FROM transaction_parties tp JOIN entities e ON e.entity_id = tp.entity_id WHERE tp.transaction_id = ?`,
     ).bind(id).all()
     const sources = await env.DB.prepare(
