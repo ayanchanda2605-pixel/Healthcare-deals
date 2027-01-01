@@ -1,7 +1,9 @@
 name: Enrich company profiles
 # Writes a short AI-generated overview for companies that have a published deal but no profile blurb yet.
-# Runs far less often than the deal pipeline: it is a nice-to-have, not time-sensitive. Uses its OWN Gemini
-# key (ENRICH_GEMINI_API_KEY) so it never competes with the hourly pipeline's shared daily quota.
+# Runs far less often than the deal pipeline: it is a nice-to-have, not time-sensitive. Tavily (free, no
+# card) does the web search; Gemini just summarizes the results -- plain call, no search-tool grounding,
+# so it never needs Google's billing-gated grounding quota, and never competes with the hourly pipeline's
+# own Gemini quota since it uses its own key (ENRICH_GEMINI_API_KEY).
 on:
   schedule:
     - cron: "30 4 * * 1"   # Mondays, 04:30 UTC
@@ -24,6 +26,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Run enrichment
         env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           ENRICH_GEMINI_API_KEY: ${{ secrets.ENRICH_GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
